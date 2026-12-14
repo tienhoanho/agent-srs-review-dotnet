@@ -1,0 +1,86 @@
+using System.Text.Json.Serialization;
+
+namespace SrsReview.Domain;
+
+/// <summary>Một trích dẫn của ItemResult.evidence[]: vị trí + nguyên văn đã che + máy đã kiểm có thật trong tài liệu.</summary>
+public sealed record Evidence(
+    [property: JsonPropertyName("location")] string Location,
+    [property: JsonPropertyName("quote")] string Quote,
+    [property: JsonPropertyName("citationValid")] bool CitationValid,
+    [property: JsonPropertyName("docRef")] string? DocRef = null)
+{
+    public static Evidence At(string docRef, string location, string quote) =>
+        new(Clip(location, 300), Clip(quote, 2000), true, Clip(docRef, 128));
+
+    internal static string Clip(string s, int max) => s.Length <= max ? s : s[..max];
+}
+
+public sealed record MissingInput(
+    [property: JsonPropertyName("inputKey")] string InputKey,
+    [property: JsonPropertyName("reason")] string Reason,
+    [property: JsonPropertyName("label")] string? Label = null);
+
+/// <summary>ItemResult của hợp đồng A2A: kết luận một tiêu chí.</summary>
+public sealed record ItemResult
+{
+    [JsonPropertyName("criterionCode")] public required string CriterionCode { get; init; }
+    [JsonPropertyName("verdict")] public required Verdict Verdict { get; init; }
+    [JsonPropertyName("source")] public required ResultSource Source { get; init; }
+    [JsonPropertyName("confidence")] public required double Confidence { get; init; }
+    [JsonPropertyName("evidence")] public IReadOnlyList<Evidence> Evidence { get; init; } = [];
+    [JsonPropertyName("reason")] public required string Reason { get; init; }
+    [JsonPropertyName("fixSuggestion")] public string? FixSuggestion { get; init; }
+    [JsonPropertyName("opinions")] public IReadOnlyList<string>? Opinions { get; init; }
+    [JsonPropertyName("redLight")] public bool RedLight { get; init; }
+    [JsonPropertyName("model")] public string? Model { get; init; }
+    [JsonPropertyName("agentVersion")] public required string AgentVersion { get; init; }
+    [JsonPropertyName("criteriaSetVersion")] public required string CriteriaSetVersion { get; init; }
+    [JsonPropertyName("promptVersion")] public string? PromptVersion { get; init; }
+    [JsonPropertyName("evidenceGrade")] public EvidenceGrade? EvidenceGrade { get; init; }
+    [JsonPropertyName("missingInputs")] public IReadOnlyList<MissingInput>? MissingInputs { get; init; }
+}
+
+public sealed record FindingEvidence(
+    [property: JsonPropertyName("location")] string Location,
+    [property: JsonPropertyName("quote")] string Quote,
+    [property: JsonPropertyName("citationValid")] bool CitationValid,
+    [property: JsonPropertyName("docRef")] string? DocRef = null);
+
+public sealed record FindingBasis(
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("code")] string Code,
+    [property: JsonPropertyName("value")] string? Value = null);
+
+/// <summary>Một phát hiện (ResultDocument.findings[]): lỗi cụ thể kèm vị trí, phục vụ sửa tài liệu.</summary>
+public sealed record Finding
+{
+    [JsonPropertyName("fingerprint")] public required string Fingerprint { get; init; }
+    [JsonPropertyName("title")] public required string Title { get; init; }
+    [JsonPropertyName("level")] public FindingLevel Level { get; init; } = FindingLevel.Minor;
+    [JsonPropertyName("evidence")] public required FindingEvidence Evidence { get; init; }
+    [JsonPropertyName("secondEvidence")] public FindingEvidence? SecondEvidence { get; init; }
+    [JsonPropertyName("docSection")] public string? DocSection { get; init; }
+    [JsonPropertyName("action")] public string? Action { get; init; }
+    [JsonPropertyName("reason")] public string? Reason { get; init; }
+    [JsonPropertyName("confidence")] public required double Confidence { get; init; }
+    [JsonPropertyName("itemCode")] public string? ItemCode { get; init; }
+    [JsonPropertyName("direction")] public Direction? Direction { get; init; }
+    [JsonPropertyName("conclusion")] public Verdict? Conclusion { get; init; }
+    [JsonPropertyName("deviationType")] public DeviationType? DeviationType { get; init; }
+    [JsonPropertyName("basis")] public FindingBasis? Basis { get; init; }
+    [JsonPropertyName("evidenceGrade")] public EvidenceGrade? EvidenceGrade { get; init; }
+    [JsonPropertyName("matchStatus")] public MatchStatus? MatchStatus { get; init; }
+    [JsonPropertyName("pairedBy")] public PairedBy? PairedBy { get; init; }
+    [JsonPropertyName("fixLocation")] public FixLocation? FixLocation { get; init; }
+}
+
+/// <summary>Khe <c>result</c>: ResultDocument của hợp đồng A2A.</summary>
+public sealed record ResultDocument
+{
+    [JsonPropertyName("jobId")] public required string JobId { get; init; }
+    [JsonPropertyName("commandId")] public required string CommandId { get; init; }
+    [JsonPropertyName("mode")] public required string Mode { get; init; }
+    [JsonPropertyName("items")] public required IReadOnlyList<ItemResult> Items { get; init; }
+    [JsonPropertyName("findings")] public IReadOnlyList<Finding> Findings { get; init; } = [];
+    [JsonPropertyName("usage")] public required UsageDocument Usage { get; init; }
+}

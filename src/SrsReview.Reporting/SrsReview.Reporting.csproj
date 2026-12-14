@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="ClosedXML" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SrsReview.Domain\SrsReview.Domain.csproj" />
+    <ProjectReference Include="..\SrsReview.Application\SrsReview.Application.csproj" />
+  </ItemGroup>
+</Project>

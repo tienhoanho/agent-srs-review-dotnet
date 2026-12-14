@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>srs-review-agent</AssemblyName>
+    <RootNamespace>SrsReview.Api</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SrsReview.Application\SrsReview.Application.csproj" />
+    <ProjectReference Include="..\SrsReview.Extraction\SrsReview.Extraction.csproj" />
+    <ProjectReference Include="..\SrsReview.CrossCheck\SrsReview.CrossCheck.csproj" />
+    <ProjectReference Include="..\SrsReview.Rules\SrsReview.Rules.csproj" />
+    <ProjectReference Include="..\SrsReview.Ai\SrsReview.Ai.csproj" />
+    <ProjectReference Include="..\SrsReview.Reporting\SrsReview.Reporting.csproj" />
+    <ProjectReference Include="..\SrsReview.Infrastructure\SrsReview.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\config\**" Link="config\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\cards\**" Link="cards\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SrsReview.Api.Tests" />
+  </ItemGroup>
+</Project>

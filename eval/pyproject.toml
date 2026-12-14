@@ -1,0 +1,12 @@
+[project]
+name = "srs-review-eval"
+version = "0.1.0"
+description = "Eval agent thẩm định SRS bằng MLflow: so kết luận của agent với bộ gold do người thẩm định gán"
+requires-python = ">=3.11"
+dependencies = ["mlflow>=3.4", "httpx>=0.27", "pandas>=2.2"]
+
+[project.scripts]
+srs-eval = "run_eval:main"
+
+[tool.uv]
+package = false

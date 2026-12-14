@@ -1,0 +1,371 @@
+# Bộ tiêu chí thẩm định SRS: 41 tiêu chí của sheet SRS (Checklist_tham_dinh_URD_SRS_PRD v1.0).
+# group: rule (luật kết luận) · rule_ai (luật trước, chưa kết luận thì hỏi AI) · cross_check (đối chiếu URD ↔ SRS).
+# guidanceProposed: true = cột "Hướng dẫn kiểm tra" trong checklist để trống, hướng dẫn này do agent đề xuất.
+# Đổi ngưỡng, từ điển, danh mục pháp lý ở settings; thêm / bớt tiêu chí phải kèm lớp [Criterion] tương ứng.
+setId: srs-checklist
+version: "1.0"
+promptVersion: "srs-review-1"
+settings:
+  otherProductNames: []          # tên sản phẩm khác của đơn vị (A13), vd ["VNPT SmartCA", "VNPT iOffice"]
+  templateLeftovers: ["Bổ sung sau", "TBD", "<Tên dự án>", "<Tên hệ thống>", "Lorem ipsum"]
+  minFunctionWords: 40
+  minImagePx: 300
+  documentCodePattern: ""        # regex mã số tài liệu (A03); rỗng = chưa có quy định → Cần người kiểm tra
+  nameMatchAccept: 0.85
+  nameMatchReview: 0.6
+  copySimilarity: 0.9
+  # Danh mục pháp lý (A17): cần bộ phận pháp chế rà soát định kỳ; văn bản không có trong danh mục → Cần người kiểm tra.
+  legalCatalog:
+    - {pattern: "51/2005/QH11", name: "Luật Giao dịch điện tử số 51/2005/QH11", inForce: false, replacedBy: "Luật Giao dịch điện tử số 20/2023/QH15 (hiệu lực 01/07/2024)"}
+    - {pattern: "20/2023/QH15", name: "Luật Giao dịch điện tử số 20/2023/QH15", inForce: true}
+    - {pattern: "130/2018/N[ĐD]-CP", name: "Nghị định 130/2018/NĐ-CP về chữ ký số và dịch vụ chứng thực chữ ký số", inForce: false, replacedBy: "Nghị định 23/2025/NĐ-CP (hiệu lực 10/04/2025)"}
+    - {pattern: "23/2025/N[ĐD]-CP", name: "Nghị định 23/2025/NĐ-CP về chữ ký điện tử và dịch vụ tin cậy", inForce: true}
+    - {pattern: "86/2015/QH13", name: "Luật An toàn thông tin mạng số 86/2015/QH13", inForce: false, replacedBy: "Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/07/2026)"}
+    - {pattern: "24/2018/QH14", name: "Luật An ninh mạng số 24/2018/QH14", inForce: false, replacedBy: "Luật An ninh mạng số 116/2025/QH15 (hiệu lực 01/07/2026)"}
+    - {pattern: "116/2025/QH15", name: "Luật An ninh mạng số 116/2025/QH15", inForce: true}
+items:
+  - code: SRS-A01
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Sử dụng đúng biểu mẫu hiện hành của công ty cho loại tài liệu (URD/SRS/PRD); không dùng mẫu cũ hoặc mẫu của loại tài liệu khác."
+    guidance: "So sánh cấu trúc chương mục với biểu mẫu hiện hành."
+    guidanceProposed: false
+    group: rule_ai
+    severity: major
+    applies: all
+    aiPrompt: "Các mục biểu mẫu chưa thấy có xuất hiện trong cây mục dưới tên khác tương đương không? Đạt nếu mọi mục bắt buộc đều có (kể cả tên khác); Không đạt nếu thật sự thiếu."
+  - code: SRS-A02
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Trang bìa đủ thông tin: tên hệ thống/sản phẩm, tên tài liệu, phân hệ (nếu có), Mã số, Phiên bản, Ngày hiệu lực."
+    guidance: "Kiểm tra trang bìa, không để trống trường nào."
+    guidanceProposed: false
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-A03
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Mã số tài liệu đặt đúng quy tắc, không để trống, thống nhất giữa các tài liệu trong bộ."
+    guidance: "Đối chiếu mã số trên bìa của URD, SRS, PRD."
+    guidanceProposed: false
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-A04
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Phiên bản thống nhất giữa trang bìa, dòng cuối Lịch sử thay đổi và tên file; phiên bản tài liệu tương ứng phiên bản phần mềm theo quy tắc cập nhật tại mục 1.3.5 QĐ 1096 (thay đổi phiên bản vá (z): URD giữ nguyên phiên bản, SRS cập nhật theo phiên bản phần mềm)."
+    guidance: "Đọc 3 vị trí, phải cùng một giá trị; đối chiếu phiên bản phần mềm và mức thay đổi x/y/z được khai báo."
+    guidanceProposed: false
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-A05
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Bảng ký đủ 4 vai trò Soạn thảo, Xem xét, Thẩm định, Phê chuẩn; đủ họ tên, chức danh, ngày."
+    guidance: "Không bỏ dòng, không để trống ô họ tên/chức danh/ngày."
+    guidanceProposed: false
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-A06
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Phân tách vai trò: người soạn thảo không đồng thời là người xem xét; người thẩm định khác người phê chuẩn; chức danh của cùng một người thống nhất giữa các tài liệu. Thẩm quyền phê duyệt theo QĐ 1096 mục 1.3.5.a: cấp dự án là PdM, cấp Công ty là Ban CLSP."
+    guidance: "Đối chiếu họ tên, chức danh trong bảng ký của cả bộ."
+    guidanceProposed: false
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-A07
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Ngày tháng hợp lý: Soạn thảo ≤ Xem xét ≤ Thẩm định ≤ Phê chuẩn ≤ Ngày hiệu lực; đúng định dạng dd/mm/yyyy; khi nâng phiên bản, bảng ký được cập nhật theo phiên bản mới."
+    guidance: "So sánh các mốc ngày; đối chiếu với ngày hiệu lực của phiên bản hiện tại."
+    guidanceProposed: false
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-A08
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Lịch sử thay đổi ghi đủ các phiên bản: phiên bản, người thực hiện, người xem xét/phê duyệt, ngày hiệu lực, nội dung thay đổi cụ thể (không ghi chung chung như \"Cập nhật phiên bản\"); phiên bản đầu ghi \"Khởi tạo\"."
+    guidance: "Đọc bảng Lịch sử thay đổi; đối chiếu giữa URD, SRS, PRD."
+    guidanceProposed: false
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-A09
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Mục lục, mục lục hình, mục lục bảng đã được cập nhật, khớp tiêu đề và số trang trong thân tài liệu."
+    guidance: "Cập nhật lại trường (Update field) và so sánh."
+    guidanceProposed: false
+    group: rule
+    severity: minor
+    applies: all
+  - code: SRS-A10
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Đánh số chương mục liên tục, đúng cấp, không trùng, không nhảy số; tên mục phản ánh đúng nội dung; không có tiêu đề lặp lại."
+    guidance: "Rà khung điều hướng (Navigation pane)."
+    guidanceProposed: false
+    group: rule
+    severity: minor
+    applies: all
+  - code: SRS-A11
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Hình vẽ, bảng biểu có số thứ tự liên tục, không trùng, tên hình đúng nội dung; hình ảnh rõ nét, đọc được."
+    guidance: "Rà mục lục hình và chú thích từng hình."
+    guidanceProposed: false
+    group: rule
+    severity: minor
+    applies: all
+  - code: SRS-A12
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Đã xóa toàn bộ nội dung hướng dẫn của biểu mẫu (trong [ ], < >, chữ nghiêng hướng dẫn), nhãn phiên bản nội bộ (vd [v4.3]), dòng trống thừa trong bảng."
+    guidance: "Tìm các ký tự [ ] < > và chữ nghiêng."
+    guidanceProposed: false
+    group: rule
+    severity: minor
+    applies: all
+  - code: SRS-A13
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Không còn nội dung sao chép từ sản phẩm hoặc tài liệu khác chưa được chỉnh sửa (tên sản phẩm, nghiệp vụ, công nghệ, số liệu không thuộc sản phẩm này)."
+    guidance: "Đọc lướt toàn văn, tìm tên sản phẩm/nghiệp vụ lạ; chú ý phần phi chức năng, kiến trúc, đặc tính."
+    guidanceProposed: false
+    group: rule_ai
+    severity: major
+    applies: all
+    aiPrompt: "Đoạn trích có nội dung (tên sản phẩm, nghiệp vụ, công nghệ, số liệu) rõ ràng thuộc sản phẩm khác, chép chưa sửa không?"
+  - code: SRS-A14
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Chính tả, thuật ngữ, viết tắt nhất quán; không có lỗi do thay thế hàng loạt (số liệu bất thường, mã bị biến dạng)."
+    guidance: "Dùng công cụ kiểm tra chính tả; rà các con số bất thường."
+    guidanceProposed: false
+    group: rule_ai
+    severity: minor
+    applies: all
+    aiPrompt: "Có lỗi chính tả, thuật ngữ / viết tắt không nhất quán, hoặc số liệu bất thường do thay thế hàng loạt không? Chỉ kết luận Không đạt khi trích được lỗi cụ thể."
+  - code: SRS-A15
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Mục Tài liệu liên quan liệt kê đủ tài liệu căn cứ: văn bản pháp lý, tài liệu chiến lược sản phẩm, URD/SRS liên quan; có tên, số hiệu/phiên bản, tên file."
+    guidance: "Không để trống hoặc ghi \"Không có\" khi thực tế có căn cứ."
+    guidanceProposed: false
+    group: rule_ai
+    severity: major
+    applies: all
+    aiPrompt: "Mục Tài liệu liên quan có đủ văn bản pháp lý, tài liệu chiến lược sản phẩm, URD/SRS liên quan, mỗi dòng có tên, số hiệu/phiên bản, tên file không?"
+  - code: SRS-A16
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Bảng thuật ngữ và viết tắt có đủ các thuật ngữ được dùng trong tài liệu, không chứa thuật ngữ không dùng; định nghĩa thống nhất giữa các tài liệu."
+    guidance: "Đối chiếu thuật ngữ với nội dung."
+    guidanceProposed: false
+    group: rule
+    severity: minor
+    applies: all
+  - code: SRS-A17
+    section: "A. Kiểm soát tài liệu và hình thức (áp dụng chung)"
+    title: "Văn bản pháp lý, tiêu chuẩn, quy định được viện dẫn còn hiệu lực; trích dẫn đúng số hiệu, ngày ban hành, tên văn bản."
+    guidance: "Kiểm tra tình trạng hiệu lực tại thời điểm thẩm định."
+    guidanceProposed: false
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-B01
+    section: "B. Tổng quan"
+    title: "Mục đích, phạm vi nêu rõ phân hệ được đặc tả; tài liệu là cơ sở cho thiết kế và xây dựng kịch bản kiểm thử."
+    guidance: "Đọc mục Mục đích, Phạm vi: phải nêu phân hệ được đặc tả và ghi tài liệu là cơ sở cho thiết kế và xây dựng kịch bản kiểm thử."
+    guidanceProposed: true
+    group: rule_ai
+    severity: minor
+    applies: all
+    aiPrompt: "Mục đích, phạm vi có nêu rõ phân hệ được đặc tả và tài liệu là cơ sở cho thiết kế, kịch bản kiểm thử không?"
+  - code: SRS-B02
+    section: "B. Tổng quan"
+    title: "Mục Tài liệu liên quan dẫn chiếu URD tương ứng (tên, phiên bản)."
+    guidance: "Mục Tài liệu liên quan có dòng URD (tên, phiên bản); phiên bản khớp trang bìa URD nộp kèm."
+    guidanceProposed: true
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-C01
+    section: "C. Tổng quan hệ thống"
+    title: "Phát biểu bài toán cụ thể với sản phẩm."
+    guidance: "Mục Phát biểu bài toán nêu vấn đề nghiệp vụ cụ thể của sản phẩm (không chung chung, không chép từ sản phẩm khác), từ 30 từ trở lên."
+    guidanceProposed: true
+    group: rule_ai
+    severity: minor
+    applies: all
+    aiPrompt: "Phát biểu bài toán có cụ thể với sản phẩm này (nêu vấn đề, đối tượng, bối cảnh) hay chung chung?"
+  - code: SRS-C02
+    section: "C. Tổng quan hệ thống"
+    title: "Mục tiêu và phạm vi hệ thống thống nhất với Mục tiêu hệ thống trong URD (mã, nội dung)."
+    guidance: "Đối chiếu mã và nội dung các mục tiêu (MTxx) của URD với mục Mục tiêu và phạm vi hệ thống của SRS; thiếu mục tiêu nào là Không đạt."
+    guidanceProposed: true
+    group: cross_check
+    severity: major
+    applies: all
+  - code: SRS-C03
+    section: "C. Tổng quan hệ thống"
+    title: "Có mô hình phân rã chức năng."
+    guidance: "Có hình mô hình phân rã chức năng (chú thích hoặc đoạn dẫn có \"phân rã chức năng\") trong chương Tổng quan hệ thống."
+    guidanceProposed: true
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-C04
+    section: "C. Tổng quan hệ thống"
+    title: "Mô hình phần mềm chọn đúng loại áp dụng (Web, Mobile, Desktop, Client/Server) và số lớp ứng dụng; chỉ đánh dấu bắt buộc với loại thực sự áp dụng."
+    guidance: "Mô hình phần mềm chỉ đánh dấu loại thực sự áp dụng (Web, Mobile, Desktop, Client/Server) và nêu số lớp ứng dụng."
+    guidanceProposed: true
+    group: rule_ai
+    severity: minor
+    applies: all
+    aiPrompt: "Mô hình phần mềm có chọn đúng loại áp dụng và số lớp ứng dụng, chỉ đánh dấu bắt buộc với loại thực sự áp dụng không?"
+  - code: SRS-C05
+    section: "C. Tổng quan hệ thống"
+    title: "Mô hình công nghệ (giao diện, xử lý, lưu trữ, bảo mật) phù hợp kiến trúc thực tế, thống nhất với ràng buộc thiết kế và tài liệu PRD."
+    guidance: "So mô hình công nghệ (giao diện, xử lý, lưu trữ, bảo mật) với mục Ràng buộc thiết kế của SRS và phần công nghệ của PRD; mâu thuẫn là Không đạt."
+    guidanceProposed: true
+    group: rule_ai
+    severity: major
+    applies: all
+    aiPrompt: "Mô hình công nghệ có phù hợp, thống nhất với ràng buộc thiết kế và PRD (nếu có) không? Chỉ ra mâu thuẫn cụ thể."
+  - code: SRS-C06
+    section: "C. Tổng quan hệ thống"
+    title: "Có mô hình kết nối, tích hợp với hệ thống bên ngoài (nếu có)."
+    guidance: "Tài liệu có nhắc tích hợp hệ thống ngoài thì phải có mô hình kết nối (hình hoặc bảng); không tích hợp thì N/A."
+    guidanceProposed: true
+    group: rule_ai
+    severity: minor
+    applies: all
+    aiPrompt: "Tài liệu có mô hình kết nối, tích hợp với các hệ thống bên ngoài được nhắc tới không?"
+  - code: SRS-D01
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "Mỗi chức năng có Mô tả tóm tắt: đối tượng sử dụng, mục đích, dữ liệu đầu vào, kết quả đầu ra."
+    guidance: "Mỗi chức năng có mục Mô tả tóm tắt nêu đủ đối tượng sử dụng, mục đích, dữ liệu đầu vào, kết quả đầu ra."
+    guidanceProposed: true
+    group: rule_ai
+    severity: major
+    applies: all
+    aiPrompt: "Mỗi Mô tả tóm tắt có nêu đủ đối tượng sử dụng, mục đích, đầu vào, đầu ra không (có thể dùng từ khác)?"
+  - code: SRS-D02
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "Mỗi chức năng có bảng \"Các yêu cầu đáp ứng\" truy vết Mã UC ↔ Mã yêu cầu URD."
+    guidance: "Mỗi chức năng có bảng Các yêu cầu đáp ứng (Mã UC ↔ Mã yêu cầu URD)."
+    guidanceProposed: true
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-D03
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "100% yêu cầu trong URD được đặc tả trong SRS; không có UC trong SRS mà không có yêu cầu URD tương ứng."
+    guidance: "Đối chiếu danh sách mã hai chiều."
+    guidanceProposed: false
+    group: cross_check
+    severity: major
+    applies: all
+  - code: SRS-D04
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "Có yêu cầu giao diện: sơ đồ luồng màn hình và hình ảnh/mockup giao diện cho từng thao tác."
+    guidance: "Mỗi chức năng có mục Yêu cầu giao diện kèm hình mockup / sơ đồ luồng màn hình."
+    guidanceProposed: true
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-D05
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "Mỗi thao tác có các tình huống sử dụng gồm luồng chính và luồng thay thế/lỗi (không thành công, hủy, dữ liệu không hợp lệ, không có quyền)."
+    guidance: "Mỗi chức năng có bảng tình huống sử dụng gồm luồng chính và luồng thay thế/lỗi (không thành công, hủy, dữ liệu không hợp lệ, không có quyền)."
+    guidanceProposed: true
+    group: rule_ai
+    severity: major
+    applies: all
+    aiPrompt: "Các chức năng này có luồng thay thế / lỗi (không thành công, hủy, dữ liệu không hợp lệ, không có quyền) không?"
+  - code: SRS-D06
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "Bảng tình huống sử dụng có đủ cột Tác nhân, Hành động, Thông tin đầu vào, Thông tin đầu ra; hành động mô tả từng bước tương tác người dùng – hệ thống."
+    guidance: "Mọi bảng tình huống sử dụng có đủ cột Tác nhân, Hành động, Thông tin đầu vào, Thông tin đầu ra."
+    guidanceProposed: true
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-D07
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "Đặc tả chi tiết quy tắc nghiệp vụ, kiểm tra dữ liệu, thông báo, phân quyền dữ liệu đủ để xây dựng thiết kế và kịch bản kiểm thử."
+    guidance: "Đọc đặc tả từng chức năng: có quy tắc nghiệp vụ, kiểm tra dữ liệu (bắt buộc, định dạng, giới hạn), thông báo, phân quyền dữ liệu."
+    guidanceProposed: true
+    group: rule_ai
+    severity: major
+    applies: all
+    aiPrompt: "Đặc tả có đủ quy tắc nghiệp vụ, kiểm tra dữ liệu, thông báo, phân quyền dữ liệu để thiết kế và viết kịch bản kiểm thử không?"
+  - code: SRS-D08
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "Không có chức năng chỉ có tiêu đề hoặc mô tả sơ sài."
+    guidance: "Chức năng có dưới 40 từ (tham số minFunctionWords) là sơ sài."
+    guidanceProposed: true
+    group: rule
+    severity: major
+    applies: all
+  - code: SRS-D09
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "Tên chức năng và tác nhân thống nhất với URD."
+    guidance: "So tên chức năng cùng mã giữa URD và SRS, và danh sách tác nhân của SRS với đối tượng liên quan trong URD."
+    guidanceProposed: true
+    group: cross_check
+    severity: minor
+    applies: all
+  - code: SRS-D10
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "Đánh dấu rõ chức năng Thêm mới / Sửa đổi / Giữ nguyên / Loại bỏ so với phiên bản trước."
+    guidance: "Dự án nâng cấp: mỗi chức năng ghi nhãn Thêm mới / Sửa đổi / Giữ nguyên / Loại bỏ so với phiên bản trước."
+    guidanceProposed: true
+    group: rule_ai
+    severity: major
+    applies: upgrade
+    aiPrompt: "Các chức năng chưa thấy nhãn có được đánh dấu trạng thái thay đổi ở chỗ khác (bảng tổng hợp, chú thích) không?"
+  - code: SRS-D11
+    section: "D. Đặc tả yêu cầu chức năng"
+    title: "SRS được cập nhật đúng quy tắc theo mức thay đổi phiên bản: cập nhật khi yêu cầu thay đổi không tương thích (x), có tính năng mới, cải tiến logic (y), sửa bug trong yêu cầu (z)."
+    guidance: "Căn cứ QĐ 1096 mục 1.3.5.b."
+    guidanceProposed: false
+    group: rule_ai
+    severity: major
+    applies: upgrade
+    aiPrompt: "Mức thay đổi x/y/z theo số phiên bản có khớp nội dung thay đổi ghi trong lịch sử (QĐ 1096 mục 1.3.5.b) không?"
+  - code: SRS-E01
+    section: "E. Yêu cầu phi chức năng"
+    title: "Mỗi yêu cầu phi chức năng của URD được chi tiết hóa ở cột Đặc tả (không chép lại nguyên văn hoặc chỉ ghi lại mã)."
+    guidance: "So cột Đặc tả của từng yêu cầu phi chức năng với nội dung URD cùng mã: trống, chỉ ghi mã, hoặc giống ≥ 90% là Không đạt."
+    guidanceProposed: true
+    group: cross_check
+    severity: major
+    applies: all
+  - code: SRS-E02
+    section: "E. Yêu cầu phi chức năng"
+    title: "Mã yêu cầu phi chức năng liên tục, không trùng, truy vết được về URD."
+    guidance: "Mã phi chức năng không trùng, không gõ sai (\"..\"), không nhảy số và đều có trong URD."
+    guidanceProposed: true
+    group: cross_check
+    severity: minor
+    applies: all
+  - code: SRS-E03
+    section: "E. Yêu cầu phi chức năng"
+    title: "Thông số định lượng khớp với URD (được chi tiết hơn nhưng không mâu thuẫn)."
+    guidance: "So các thông số định lượng (thời gian, %, số người dùng, dung lượng) cùng đơn vị giữa URD và SRS theo mã."
+    guidanceProposed: true
+    group: rule_ai
+    severity: major
+    applies: all
+    aiPrompt: "Thông số của SRS có mâu thuẫn với URD không (chi tiết hơn thì vẫn Đạt)?"
+  - code: SRS-F01
+    section: "F. Điều kiện nghiệm thu và phụ lục"
+    title: "Có điều kiện nghiệm thu, nhất quán với URD, có ngưỡng đo được."
+    guidance: "Có mục Điều kiện nghiệm thu với ngưỡng đo được, nhất quán với URD."
+    guidanceProposed: true
+    group: rule_ai
+    severity: major
+    applies: all
+    aiPrompt: "Điều kiện nghiệm thu có ngưỡng đo được và nhất quán với URD (nếu có) không?"
+  - code: SRS-F02
+    section: "F. Điều kiện nghiệm thu và phụ lục"
+    title: "Phụ lục (nếu có) đúng nội dung, không để trống tiêu đề."
+    guidance: "Mục phụ lục (nếu có) không chỉ có tiêu đề."
+    guidanceProposed: true
+    group: rule
+    severity: minor
+    applies: all
+

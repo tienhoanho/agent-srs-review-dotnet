@@ -1,0 +1,12 @@
+bin/
+obj/
+*.user
+.vs/
+.idea/
+TestResults/
+out/
+# tài liệu thật của khách hàng: không đưa vào git
+samples/
+eval/.venv/
+eval/data/
+*.pem

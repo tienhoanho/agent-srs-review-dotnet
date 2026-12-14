@@ -1,0 +1,71 @@
+# Card chỉ chấm bằng luật, không gọi AI: tiêu chí cần AI thành Cần người kiểm tra.
+name: Thẩm định SRS (chỉ luật, không AI)
+description: Thẩm định SRS theo 41 tiêu chí checklist chỉ bằng luật; không gửi nội dung tài liệu ra ngoài.
+version: 0.1.0
+supportedInterfaces:
+  - {url: "", protocolBinding: JSONRPC}        # điền lúc chạy: ${AGENT_PUBLIC_URL}/a2a
+securitySchemes:
+  arKey: {apiKeySecurityScheme: {location: header, name: X-API-Key}}
+security: [{arKey: []}]
+defaultInputModes: [application/json]
+defaultOutputModes: [application/json]
+skills:
+  - {id: score, name: Thẩm định SRS theo checklist, description: "Chấm 41 tiêu chí SRS, đối chiếu URD ↔ SRS", tags: [review, srs]}
+capabilities:
+  streaming: false
+  pushNotifications: true
+  extensions:
+    - uri: urn:agent-review:review:v1
+      required: true
+      params:
+        apiVersion: v1
+        agentCode: agent-srs-review-rule
+        providerFeatures: [structured_output, prompt_cache]
+        llmAccess:
+          modes: [none]
+        agentVersion: 0.1.0
+        operations:
+          - name: score
+            outputSlots:
+              - {name: result, maxBytes: 4194304, mediaType: application/json, required: true,
+                 label: Kết luận 41 tiêu chí SRS, display: table}
+              - {name: artifact-1, maxBytes: 2097152, mediaType: text/markdown, required: false,
+                 label: Báo cáo thẩm định SRS, display: markdown, fileName: bao-cao-tham-dinh-srs.md}
+              - {name: artifact-2, maxBytes: 4194304, mediaType: application/json, required: false,
+                 label: Đồ thị truy vết URD ↔ SRS, display: download, fileName: truy-vet.graph.json}
+              - {name: artifact-3, maxBytes: 4194304, mediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,
+                 required: false, label: Checklist đã điền, display: download, fileName: checklist-srs.xlsx}
+        limits: {maxActiveTasks: 2, maxRequestBytes: 262144}
+        declaration:
+          declarationSchemaVersion: 1
+          agentCode: agent-srs-review-rule
+          agentVersion: 0.1.0
+          displayName: Thẩm định SRS (chỉ luật, không AI)
+          integration:
+            mode: dynamic
+            code: SRSRL
+            description: Thẩm định SRS theo 41 tiêu chí checklist chỉ bằng luật; không gửi nội dung tài liệu ra ngoài.
+          jobTypes:
+            - {code: SRS_REVIEW, name: Thẩm định SRS theo checklist, documentType: SRS, modes: [review, self_check]}
+          inputs:
+            - {key: srs, label: Tài liệu SRS, kind: file, purpose: subject, requirement: required, formats: [docx], maxFiles: 1, maxMb: 50, docType: SRS}
+            - {key: urd, label: Tài liệu URD, kind: file, purpose: reference, requirement: recommended, formats: [docx], maxFiles: 1, maxMb: 50, docType: URD,
+               description: "Cần cho C02, D03, D09, E01–E03 (đối chiếu URD ↔ SRS); không có thì các tiêu chí này là Chưa thẩm định"}
+            - {key: prd, label: Tài liệu PRD, kind: file, purpose: reference, requirement: optional, formats: [docx], maxFiles: 1, maxMb: 50, docType: PRD}
+            - {key: srs-truoc, label: SRS phiên bản trước, kind: file, purpose: reference, requirement: optional, formats: [docx], maxFiles: 1, maxMb: 50,
+               description: "Dự án nâng cấp: dùng cho D10, D11"}
+            - {key: bieu-mau, label: Biểu mẫu SRS, kind: file, purpose: reference, requirement: optional, formats: [docx], maxFiles: 1, maxMb: 20,
+               description: Không tải thì dùng biểu mẫu SRS đóng sẵn trong agent}
+            - {key: checklist, label: Tệp checklist Excel, kind: file, purpose: reference, requirement: optional, formats: [xlsx], maxFiles: 1, maxMb: 10,
+               description: "Có thì điền cột Kết quả / Vị trí / Yêu cầu chỉnh sửa của sheet SRS; không có thì tạo sổ mới"}
+          options:
+            - {key: loai-du-an, label: Loại dự án, type: enum, values: [moi, nang-cap], default: moi, required: false}
+            - {key: phien-ban-pm, label: Phiên bản phần mềm, type: string, required: false}
+          masking: {by: agent, kinds: [EMAIL, PHONE], description: "Che email, số điện thoại trong trích dẫn và nội dung gửi AI"}
+          outputs:
+            checklist: {criteriaSetId: srs-checklist}
+            artifacts: [{kind: report, formats: [md], releaseDefault: true}]
+          criteriaSets: [{setId: srs-checklist, kind: checklist, bundled: true}]
+          ai: {askGranularity: criterion, needsTools: false}
+          capabilities: {repoRead: false, rescore: false, publishChecklist: true, selfCheck: true, quotaResume: false}
+          eval: {config: "eval/ (MLflow): bộ gold IOC, SmartCA"}

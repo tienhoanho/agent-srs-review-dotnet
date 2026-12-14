@@ -1,0 +1,32 @@
+# Cây mục của biểu mẫu SRS hiện hành (02. BM_SRS.docx), dùng cho SRS-A01.
+# Phần đặc tả từng phân hệ / module trong biểu mẫu chỉ là chỗ giữ chỗ nên không liệt kê; agent so tiêu đề sau khi bỏ số mục và dấu.
+# Người chạy tải biểu mẫu khác (input bieu-mau) thì agent dùng tiêu đề cấp 1–2 của tệp đó.
+setId: srs-bieu-mau
+version: "1.0"
+headings:
+  - {title: "TỔNG QUAN", level: 1, required: true, aliases: []}
+  - {title: "Mục đích", level: 2, required: true, aliases: []}
+  - {title: "Phạm vi", level: 2, required: true, aliases: []}
+  - {title: "Tài liệu liên quan", level: 2, required: true, aliases: ["Tài liệu tham khảo"]}
+  - {title: "Giải thích từ ngữ và các chữ viết tắt", level: 2, required: true, aliases: ["Thuật ngữ và viết tắt", "Định nghĩa thuật ngữ"]}
+  - {title: "NỘI DUNG", level: 1, required: true, aliases: []}
+  - {title: "TỔNG QUAN HỆ THỐNG", level: 2, required: true, aliases: []}
+  - {title: "Phát biểu bài toán", level: 3, required: true, aliases: []}
+  - {title: "Mục tiêu và phạm vi hệ thống", level: 3, required: true, aliases: ["Mục tiêu hệ thống"]}
+  - {title: "Mô hình hệ thống", level: 3, required: true, aliases: []}
+  - {title: "ĐẶC TẢ YÊU CẦU CHỨC NĂNG HỆ THỐNG", level: 2, required: true, aliases: ["Đặc tả yêu cầu chức năng"]}
+  - {title: "YÊU CẦU PHI CHỨC NĂNG", level: 2, required: true, aliases: []}
+  - {title: "Yêu cầu bảo mật, phân quyền người sử dụng", level: 3, required: true, aliases: ["Yêu cầu bản mật, phân quyền người sử dụng", "Yêu cầu bảo mật"]}
+  - {title: "Yêu cầu sao lưu và phục hồi dữ liệu", level: 3, required: true, aliases: []}
+  - {title: "Yêu cầu về tính khả dụng", level: 3, required: true, aliases: ["Usability"]}
+  - {title: "Yêu cầu về tính ổn định", level: 3, required: true, aliases: ["Reliability"]}
+  - {title: "Yêu cầu về hiệu năng", level: 3, required: true, aliases: ["Performance"]}
+  - {title: "Yêu cầu về tính hỗ trợ", level: 3, required: true, aliases: ["Supportability"]}
+  - {title: "Yêu cầu các ràng buộc thiết kế", level: 3, required: true, aliases: ["ràng buộc thiết kế", "Design constraints"]}
+  - {title: "Yêu cầu về giao tiếp", level: 3, required: true, aliases: ["Interfaces"]}
+  - {title: "Các yêu cầu về tài liệu người dùng và hỗ trợ trực tuyến", level: 3, required: true, aliases: ["tài liệu người dùng"]}
+  - {title: "Các thành phần mua ngoài", level: 3, required: true, aliases: ["mua ngoài"]}
+  - {title: "Các yêu cầu pháp lý, bản quyền và ghi chú khác", level: 3, required: true, aliases: ["pháp lý, bản quyền"]}
+  - {title: "Các tiêu chuẩn áp dụng", level: 3, required: true, aliases: ["tiêu chuẩn áp dụng"]}
+  - {title: "ĐIỀU KIỆN NGHIỆM THU HỆ THỐNG", level: 2, required: true, aliases: ["Điều kiện nghiệm thu"]}
+  - {title: "PHỤ LỤC", level: 1, required: false, aliases: []}
