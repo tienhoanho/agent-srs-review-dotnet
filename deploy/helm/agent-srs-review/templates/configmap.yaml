@@ -1,0 +1,17 @@
+{{- if or .Values.config.criteria .Values.config.template }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "srs.fullname" . }}-config
+  labels:
+    {{- include "srs.labels" . | nindent 4 }}
+data:
+  {{- with .Values.config.criteria }}
+  criteria-srs.yaml: |
+    {{- . | nindent 4 }}
+  {{- end }}
+  {{- with .Values.config.template }}
+  bieu-mau-srs.yaml: |
+    {{- . | nindent 4 }}
+  {{- end }}
+{{- end }}

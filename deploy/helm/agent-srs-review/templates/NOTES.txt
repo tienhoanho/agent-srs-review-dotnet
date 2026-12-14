@@ -1,0 +1,9 @@
+Agent thẩm định SRS đã cài: {{ include "srs.fullname" . }} (card {{ .Values.agent.cardFile }}).
+
+Đăng ký với nền tảng bằng:
+  Card:      {{ include "srs.publicUrl" . }}/.well-known/agent-card.json
+  JSON-RPC:  {{ include "srs.publicUrl" . }}/a2a   (header X-API-Key = khoá trong Secret {{ include "srs.secretName" . }}, khoá ar-api-key)
+
+Kiểm tra nhanh:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "srs.fullname" . }} 8080:{{ .Values.service.port }}
+  curl http://localhost:8080/health

@@ -37,6 +37,31 @@ Biến môi trường: `AR_API_KEY`, `AGENT_PUBLIC_URL`, `AGENT_CARD_FILE`, `LLM
 `AGENT_LLM_KEY_ID`, `AI_TIMEOUT_S` (960), `AI_MAX_OUTPUT_TOKENS` (8192), `AI_MAX_INPUT_CHARS`, `AI_MAX_PARALLEL` (4),
 `AI_EFFORT` (high), `OTEL_EXPORTER_OTLP_ENDPOINT` (bật trace gửi MLflow / collector), `DEV_ENDPOINTS=1`.
 
+## Cài lên Kubernetes (Helm)
+
+Chart ở `deploy/helm/agent-srs-review`, dùng image `ghcr.io/tienhoanho/agent-srs-review-dotnet`.
+
+```bash
+# Card gateway (mặc định)
+helm upgrade --install srs-review deploy/helm/agent-srs-review \
+  -n srs-review --create-namespace \
+  --set secrets.arApiKey='<X-API-Key nền tảng>' \
+  --set agent.llmGatewayUrl=http://llm-gateway.llm.svc:8080 \
+  --set image.tag=sha-<7 ký tự>
+
+# Card direct (khoá LLM bọc envelope): thêm khoá riêng RSA
+  --set agent.cardFile=cards/agent-card-direct.yaml \
+  --set-file secrets.agentLlmPrivateKeyPem=./agent-llm-key.pem
+
+# Chỉ luật, không LLM
+  --set agent.cardFile=cards/agent-card-rule.yaml
+```
+
+- Dùng secret có sẵn: `--set secrets.existingSecret=<tên>`, secret cần khoá `ar-api-key` (và `agent-llm-key.pem` nếu chạy direct).
+- Mở ra ngoài: `--set ingress.enabled=true --set ingress.host=srs.example.vn`. Ingress chỉ mở `/.well-known/agent-card.json`, `/health`, `/a2a`.
+- Giữ `replicaCount: 1`: task A2A nằm trong bộ nhớ của pod.
+- Ghi đè bộ tiêu chí: `--set-file config.criteria=./criteria-srs.yaml`.
+
 ## Cấu trúc
 
 ```

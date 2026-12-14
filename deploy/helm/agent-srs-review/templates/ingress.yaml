@@ -1,0 +1,33 @@
+{{- if .Values.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "srs.fullname" . }}
+  labels:
+    {{- include "srs.labels" . | nindent 4 }}
+  {{- with .Values.ingress.annotations }}
+  annotations: {{ toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.tls }}
+  tls: {{ toYaml . | nindent 4 }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          # chỉ mở đường nền tảng cần: card, health, JSON-RPC (và /dev/review khi bật)
+          {{- $paths := list "/.well-known/agent-card.json" "/health" "/a2a" }}
+          {{- if .Values.agent.devEndpoints }}{{ $paths = append $paths "/dev/review" }}{{ end }}
+          {{- range $paths }}
+          - path: {{ . }}
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "srs.fullname" $ }}
+                port: {name: http}
+          {{- end }}
+{{- end }}

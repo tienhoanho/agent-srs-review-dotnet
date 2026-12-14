@@ -50,6 +50,19 @@ jobs:
           path: "**/TestResults/*.trx"
           if-no-files-found: ignore
 
+  helm:
+    name: Kiểm Helm chart
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: helm lint + template
+        run: |
+          helm lint deploy/helm/agent-srs-review --set secrets.arApiKey=ci
+          helm template t deploy/helm/agent-srs-review --set secrets.arApiKey=ci > /dev/null
+          helm template t deploy/helm/agent-srs-review --set secrets.existingSecret=s \
+            --set agent.cardFile=cards/agent-card-direct.yaml --set ingress.enabled=true > /dev/null
+
   docker:
     name: Build và đẩy image (GHCR)
     runs-on: ubuntu-latest

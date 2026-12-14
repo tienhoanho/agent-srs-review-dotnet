@@ -1,0 +1,78 @@
+# Giá trị mặc định của chart agent-srs-review.
+
+image:
+  repository: ghcr.io/tienhoanho/agent-srs-review-dotnet
+  tag: ""                 # rỗng = latest; nên ghim sha-<commit> khi chạy thật
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Task A2A giữ trong bộ nhớ của pod: chạy 1 bản. Nhiều bản cần sticky routing theo taskId, chart này không làm.
+replicaCount: 1
+
+agent:
+  # Card: cards/agent-card-gateway.yaml (qua LLM gateway) · cards/agent-card-direct.yaml (gọi AI trực tiếp) ·
+  #       cards/agent-card-rule.yaml (chỉ luật, không AI)
+  cardFile: cards/agent-card-gateway.yaml
+  publicUrl: ""           # URL nền tảng gọi tới agent, vd https://srs-review.example.vn; rỗng = lấy theo ingress
+  llmGatewayUrl: ""       # LLM_GATEWAY_URL: gateway duy nhất được nhận run token (card gateway)
+  devEndpoints: false     # true = mở /dev/review (chỉ môi trường thử)
+  ai:
+    timeoutSeconds: 960
+    maxOutputTokens: 8192
+    maxInputChars: 0
+    maxParallel: 4
+    effort: high
+  otlpEndpoint: ""        # OTEL_EXPORTER_OTLP_ENDPOINT, vd http://mlflow:5000 hoặc collector; rỗng = tắt trace
+  extraEnv: []            # [{name: X, value: Y}]
+
+# Bí mật: X-API-Key nền tảng dùng để gọi /a2a, và khoá RSA ≥ 3072 bit để mở phong bì khoá AI (card direct).
+secrets:
+  existingSecret: ""      # tên Secret có sẵn (khoá: ar-api-key, tuỳ chọn agent-llm-key.pem); đặt thì chart không tạo Secret
+  arApiKey: ""            # bắt buộc khi không dùng existingSecret
+  agentLlmPrivateKeyPem: ""   # PEM, chỉ cho card direct
+  agentLlmKeyId: ""       # rỗng = JWK thumbprint
+
+# Ghi đè cấu hình đóng sẵn trong image (config/criteria-srs.yaml, config/bieu-mau-srs.yaml) bằng ConfigMap.
+config:
+  criteria: ""            # nội dung criteria-srs.yaml; rỗng = dùng bản trong image
+  template: ""            # nội dung bieu-mau-srs.yaml; rỗng = dùng bản trong image
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60"
+  host: srs-review.example.vn
+  tls: []                 # [{secretName: srs-review-tls, hosts: [srs-review.example.vn]}]
+
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits: {memory: 2Gi}   # tài liệu SRS lớn (~40 MB) cần ~300–600 MB khi tách
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1654         # user "app" của image aspnet
+  runAsGroup: 1654
+  fsGroup: 1654
+  seccompProfile: {type: RuntimeDefault}
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+terminationGracePeriodSeconds: 60
+
+serviceAccount:
+  create: true
+  name: ""
+  automountServiceAccountToken: false

@@ -1,0 +1,116 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "srs.fullname" . }}
+  labels:
+    {{- include "srs.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate   # task A2A nằm trong bộ nhớ: không chạy hai bản cùng lúc
+  selector:
+    matchLabels:
+      {{- include "srs.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "srs.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}{{ toYaml . | nindent 8 }}{{ end }}
+      annotations:
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
+    spec:
+      serviceAccountName: {{ include "srs.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext: {{ toYaml .Values.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      containers:
+        - name: agent
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default "latest" }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext: {{ toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - {name: ASPNETCORE_URLS, value: "http://+:8080"}
+            - {name: HOME, value: /tmp}
+            - {name: TMPDIR, value: /tmp}
+            - {name: AGENT_CARD_FILE, value: {{ .Values.agent.cardFile | quote }}}
+            - {name: AGENT_PUBLIC_URL, value: {{ include "srs.publicUrl" . | quote }}}
+            - name: AR_API_KEY
+              valueFrom:
+                secretKeyRef: {name: {{ include "srs.secretName" . }}, key: ar-api-key}
+            {{- with .Values.agent.llmGatewayUrl }}
+            - {name: LLM_GATEWAY_URL, value: {{ . | quote }}}
+            {{- end }}
+            - {name: AI_TIMEOUT_S, value: {{ .Values.agent.ai.timeoutSeconds | quote }}}
+            - {name: AI_MAX_OUTPUT_TOKENS, value: {{ .Values.agent.ai.maxOutputTokens | quote }}}
+            - {name: AI_MAX_INPUT_CHARS, value: {{ .Values.agent.ai.maxInputChars | quote }}}
+            - {name: AI_MAX_PARALLEL, value: {{ .Values.agent.ai.maxParallel | quote }}}
+            - {name: AI_EFFORT, value: {{ .Values.agent.ai.effort | quote }}}
+            {{- if .Values.agent.devEndpoints }}
+            - {name: DEV_ENDPOINTS, value: "1"}
+            {{- end }}
+            {{- with .Values.agent.otlpEndpoint }}
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ . | quote }}}
+            {{- end }}
+            {{- if include "srs.hasKey" . }}
+            - {name: AGENT_LLM_PRIVATE_KEY_FILE, value: /var/run/secrets/agent/agent-llm-key.pem}
+            {{- with .Values.secrets.agentLlmKeyId }}
+            - {name: AGENT_LLM_KEY_ID, value: {{ . | quote }}}
+            {{- end }}
+            {{- end }}
+            {{- if .Values.config.criteria }}
+            - {name: CRITERIA_FILE, value: /etc/srs-review/criteria-srs.yaml}
+            {{- end }}
+            {{- if .Values.config.template }}
+            - {name: TEMPLATE_FILE, value: /etc/srs-review/bieu-mau-srs.yaml}
+            {{- end }}
+            {{- with .Values.agent.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            failureThreshold: 6   # tách tài liệu lớn tốn CPU: nới ngưỡng để pod không bị khởi động lại giữa chừng
+          resources: {{ toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if include "srs.hasKey" . }}
+            - {name: llm-key, mountPath: /var/run/secrets/agent, readOnly: true}
+            {{- end }}
+            {{- if or .Values.config.criteria .Values.config.template }}
+            - {name: config, mountPath: /etc/srs-review, readOnly: true}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 1Gi}
+        {{- if include "srs.hasKey" . }}
+        - name: llm-key
+          secret:
+            secretName: {{ include "srs.secretName" . }}
+            items: [{key: agent-llm-key.pem, path: agent-llm-key.pem}]
+            defaultMode: 0400
+        {{- end }}
+        {{- if or .Values.config.criteria .Values.config.template }}
+        - name: config
+          configMap: {name: {{ include "srs.fullname" . }}-config}
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{ toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{ toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,0 +1,9 @@
+apiVersion: v2
+name: agent-srs-review
+description: Agent A2A thẩm định tài liệu SRS theo 41 tiêu chí checklist (.NET 10)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/tienhoanho/agent-srs-review-dotnet
+sources:
+  - https://github.com/tienhoanho/agent-srs-review-dotnet
