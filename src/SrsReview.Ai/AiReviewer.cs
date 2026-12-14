@@ -53,7 +53,7 @@ public sealed class AiReviewer(int maxParallel = 4, int maxInputChars = 0) : IAi
         ReviewContext context, IReadOnlyList<PendingAi> pending, ILlm llm, Usage usage, IProgressSink progress, CancellationToken ct)
     {
         var results = new Dictionary<string, ItemResult>();
-        var folded = TextNorm.Fold(string.Join("\n", new[] { context.Srs, context.Urd, context.Prd }.Where(d => d is not null).Select(d => d!.FullText)));
+        var folded = TextNorm.Fold(Masker.Mask(string.Join("\n", new[] { context.Srs, context.Urd, context.Prd }.Where(d => d is not null).Select(d => d!.FullText))));
         using var gate = new SemaphoreSlim(Math.Max(1, maxParallel));
         var stopped = 0;
         var done = 0;
@@ -138,26 +138,33 @@ public sealed class AiReviewer(int maxParallel = 4, int maxInputChars = 0) : IAi
         }
 
         usage.Add(answer.Used);
+        if (answer.Json.ValueKind != JsonValueKind.Object)
+        {
+            return null; // câu trả lời sai hình dạng: tiêu chí này giữ kết luận của luật
+        }
+
         return Merge(c, p, answer.Json, folded, llm.Model);
     }
 
     /// <summary>Quy câu trả lời AI về ItemResult, kiểm từng trích dẫn trong toàn văn.</summary>
     public static ItemResult Merge(ReviewContext c, PendingAi p, JsonElement json, string folded, string model)
     {
-        var verdict = json.TryGetProperty("verdict", out var v) ? v.GetString() switch
+        static string? Str(JsonElement e, string name) =>
+            e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var x) && x.ValueKind == JsonValueKind.String ? x.GetString() : null;
+        var verdict = Str(json, "verdict") is { } vs ? vs switch
         {
             "pass" => Verdict.Pass,
             "fail" => Verdict.Fail,
             _ => Verdict.NeedsHuman,
         } : Verdict.NeedsHuman;
-        var reason = json.TryGetProperty("reason", out var r) ? r.GetString() ?? "" : "";
+        var reason = Str(json, "reason") ?? "";
         var evidence = new List<Evidence>();
-        if (json.TryGetProperty("evidence", out var ev) && ev.ValueKind == JsonValueKind.Array)
+        if (json.ValueKind == JsonValueKind.Object && json.TryGetProperty("evidence", out var ev) && ev.ValueKind == JsonValueKind.Array)
         {
             foreach (var e in ev.EnumerateArray().Take(10))
             {
-                var quote = e.TryGetProperty("quote", out var qv) ? qv.GetString() ?? "" : "";
-                var loc = e.TryGetProperty("location", out var lv) ? lv.GetString() ?? "" : "";
+                var quote = Str(e, "quote") ?? "";
+                var loc = Str(e, "location") ?? "";
                 if (quote.Length > 0)
                 {
                     evidence.Add(new Evidence(ResultAssembler.Clip(loc, 300), ResultAssembler.Clip(Masker.Mask(quote), 2000), TextNorm.Contains(folded, quote), Inputs.Srs));
@@ -176,7 +183,7 @@ public sealed class AiReviewer(int maxParallel = 4, int maxInputChars = 0) : IAi
 
         opinions.Insert(0, $"Luật: {ResultAssembler.Clip(p.Rule.Reason, 400)}");
         var grade = verdict == Verdict.NeedsHuman ? EvidenceGrade.C : valid ? EvidenceGrade.B : EvidenceGrade.C;
-        var fix = json.TryGetProperty("fixSuggestion", out var f) ? f.GetString() : null;
+        var fix = Str(json, "fixSuggestion");
         return new ItemResult
         {
             CriterionCode = p.Definition.Code,

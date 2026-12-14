@@ -152,11 +152,12 @@ public sealed partial class VersionConsistency : ICriterion
         }
 
         var distinct = values.Where(v => v.Version.Length > 0).Select(v => v.Version).Distinct().ToList();
-        var allSame = values.Where(v => v.Version.Length > 0).All(v => Recognizers.SameVersion(v.Version, values.First(x => x.Version.Length > 0).Version));
+        var reference = values.First(x => x.Version.Length > 0).Version;
+        var allSame = values.Where(v => v.Version.Length > 0).All(v => Recognizers.SameVersion(v.Version, reference));
         var softwareVersion = c.Option("phien-ban-pm");
-        if (allSame && (softwareVersion.Length == 0 || Recognizers.SameVersion(Recognizers.NormalizeVersion(softwareVersion), values[0].Version)))
+        if (allSame && (softwareVersion.Length == 0 || Recognizers.SameVersion(Recognizers.NormalizeVersion(softwareVersion), reference)))
         {
-            return RuleOutcome.Pass($"Phiên bản thống nhất: {values[0].Version}", evidence, EvidenceGrade.A);
+            return RuleOutcome.Pass($"Phiên bản thống nhất: {reference}", evidence, EvidenceGrade.A);
         }
 
         var summary = string.Join("; ", values.Select(v => $"{v.Where}: {v.Version}"));
@@ -485,7 +486,8 @@ public sealed class HeadingNumbering : ICriterion
             var list = g.ToList();
             for (var i = 1; i < list.Count; i++)
             {
-                var (a, b) = (Last(list[i - 1].Number), Last(list[i].Number));
+                var letters = list.All(x => LastPart(x.Number) is { Length: 1 } lp && char.IsLetter(lp[0]));
+                var (a, b) = (Last(list[i - 1].Number, letters), Last(list[i].Number, letters));
                 if (a is null || b is null)
                 {
                     continue;
@@ -528,13 +530,24 @@ public sealed class HeadingNumbering : ICriterion
         return i < 0 ? "" : t[..i];
     }
 
-    internal static int? Last(string number)
+    private static string LastPart(string number)
     {
         var t = number.TrimEnd('.', ')');
-        var part = t[(t.LastIndexOf('.') + 1)..];
+        return t[(t.LastIndexOf('.') + 1)..];
+    }
+
+    /// <summary>Số cuối của số mục. letters: nhóm anh em đánh chữ cái (A, B, C…) nên "C" là 3, không phải La Mã 100.</summary>
+    public static int? Last(string number, bool letters = false)
+    {
+        var part = LastPart(number);
         if (int.TryParse(part, out var n))
         {
             return n;
+        }
+
+        if (letters && part.Length == 1 && char.IsLetter(part[0]))
+        {
+            return char.ToLowerInvariant(part[0]) - 'a' + 1;
         }
 
         var roman = new Dictionary<char, int> { ['I'] = 1, ['V'] = 5, ['X'] = 10, ['L'] = 50, ['C'] = 100 };

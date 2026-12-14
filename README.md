@@ -27,7 +27,7 @@ báo cáo Markdown, đồ thị truy vết `truy-vet.graph.json` và checklist E
 
 ```bash
 dotnet build
-dotnet test                                   # 35 test; thêm SRS_SAMPLES_DIR=... để chạy hồi quy trên tài liệu thật
+dotnet test                                   # 40 test; thêm SRS_SAMPLES_DIR=... để chạy hồi quy trên tài liệu thật
 AR_API_KEY=dev DEV_ENDPOINTS=1 dotnet run --project src/SrsReview.Api
 curl -F srs=@srs.docx -F urd=@urd.docx http://localhost:5000/dev/review   # chỉ chấm luật, trả result.json
 dotnet run --project src/SrsReview.ExtractCli -- srs.docx --headings      # xem cây mục đã tách

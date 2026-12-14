@@ -39,7 +39,7 @@ public sealed class TraceBuilder(RuleSettings settings) : ITraceBuilder
         {
             if (u.Code.Length > 0 && mentions.TryGetValue(u.Code, out var at))
             {
-                var target = Enclosing(srs, srsReqs, at) ?? new RequirementRef(u.Code, u.Name, srs.Locate(at), u.Kind, at);
+                var target = Enclosing(srs, srsReqs, at, u.Code) ?? new RequirementRef(u.Code, u.Name, srs.Locate(at), u.Kind, at);
                 links.Add(new TraceLink(u, target, MatchMethod.ExactCode, 1.0));
                 continue;
             }
@@ -66,9 +66,10 @@ public sealed class TraceBuilder(RuleSettings settings) : ITraceBuilder
     }
 
     /// <summary>Yêu cầu SRS bao khối: đơn vị chức năng chứa khối, hoặc dòng bảng tại đúng khối.</summary>
-    private static RequirementRef? Enclosing(DocModel srs, IReadOnlyList<RequirementRef> reqs, int block)
+    private static RequirementRef? Enclosing(DocModel srs, IReadOnlyList<RequirementRef> reqs, int block, string code)
     {
-        var row = reqs.FirstOrDefault(r => r.BlockIndex == block && r.Kind != RequirementKind.Functional);
+        var row = reqs.FirstOrDefault(r => r.BlockIndex == block && r.Code == code)
+                  ?? reqs.FirstOrDefault(r => r.BlockIndex == block && r.Kind != RequirementKind.Functional);
         if (row is not null)
         {
             return row;

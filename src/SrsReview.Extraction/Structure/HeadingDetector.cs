@@ -14,11 +14,22 @@ internal static partial class HeadingDetector
     public static IReadOnlyList<Block> Apply(IReadOnlyList<Block> blocks)
     {
         var output = new List<Block>(blocks.Count);
+        var lastReal = 0;
         foreach (var b in blocks)
         {
+            if (b is Paragraph { IsHeading: true } real)
+            {
+                lastReal = real.HeadingLevel!.Value;
+            }
+
             if (b is Paragraph { IsHeading: false, InToc: false } p && TryPseudo(p) is { } level)
             {
-                output.Add(p with { HeadingLevel = level, HeadingSource = HeadingSource.Pseudo });
+                // Số mục kiểu La Mã (III.7) theo đúng cây mục của tài liệu: giữ cấp theo số phần.
+                // Số kiểu "1." / "2.1" trong một mục thật: lồng dưới mục đó để không cắt cụt các chương thật.
+                var number = p.NumberText.Length > 0 ? p.NumberText : p.Text;
+                var roman = RomanLead().IsMatch(number.TrimStart());
+                var nested = roman || lastReal == 0 ? level : Math.Max(level, lastReal + 1);
+                output.Add(p with { HeadingLevel = Math.Min(nested, 9), HeadingSource = HeadingSource.Pseudo });
             }
             else
             {
@@ -66,6 +77,9 @@ internal static partial class HeadingDetector
         var ok = p.AllBold || (parts >= 2 && TextNorm.WordCount(text) <= 15 && !text.EndsWith('.'));
         return ok ? Math.Min(parts, 9) : null;
     }
+
+    [GeneratedRegex(@"^[IVX]+\.")]
+    private static partial Regex RomanLead();
 
     internal static int Parts(string number) =>
         number.Trim().TrimEnd('.', ')').Split('.', StringSplitOptions.RemoveEmptyEntries).Length;

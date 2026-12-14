@@ -144,7 +144,7 @@ public sealed class ReportRenderer : IReportRenderer
     /// </summary>
     public byte[] ChecklistXlsx(ReviewContext context, ResultDocument result, byte[]? template)
     {
-        using var wb = template is { Length: > 0 } ? new XLWorkbook(new MemoryStream(template)) : NewWorkbook(context);
+        using var wb = Open(template) ?? NewWorkbook(context);
         var ws = wb.Worksheets.FirstOrDefault(w => w.Name.Trim().Equals("SRS", StringComparison.OrdinalIgnoreCase)) ?? wb.Worksheet(1);
         var byCode = result.Items.ToDictionary(i => i.CriterionCode);
         foreach (var row in ws.RowsUsed())
@@ -180,6 +180,24 @@ public sealed class ReportRenderer : IReportRenderer
         using var ms = new MemoryStream();
         wb.SaveAs(ms);
         return ms.ToArray();
+    }
+
+    /// <summary>Mở tệp checklist người chạy tải lên; hỏng hoặc không phải .xlsx thì dùng sổ mới thay vì làm hỏng lượt chạy.</summary>
+    private static XLWorkbook? Open(byte[]? template)
+    {
+        if (template is not { Length: > 0 })
+        {
+            return null;
+        }
+
+        try
+        {
+            return new XLWorkbook(new MemoryStream(template));
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private static XLWorkbook NewWorkbook(ReviewContext context)

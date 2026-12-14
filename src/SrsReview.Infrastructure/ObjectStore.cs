@@ -20,7 +20,7 @@ public sealed class PresignedObjectStore(HttpClient http, long maxBytes = 50L <<
         {
             r = await http.GetAsync(reference.Url, HttpCompletionOption.ResponseHeadersRead, ct);
         }
-        catch (HttpRequestException)
+        catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException && !ct.IsCancellationRequested)
         {
             throw new AgentError("input_invalid", "INPUT-003", "read", "Không tải được tệp", retryable: true);
         }
@@ -32,17 +32,24 @@ public sealed class PresignedObjectStore(HttpClient http, long maxBytes = 50L <<
                 throw new AgentError("input_invalid", "INPUT-003", "read", $"Không tải được tệp (HTTP {(int)r.StatusCode})", retryable: true);
             }
 
-            await using var s = await r.Content.ReadAsStreamAsync(ct);
             using var ms = new MemoryStream();
-            var buf = new byte[81920];
-            int n;
-            while ((n = await s.ReadAsync(buf, ct)) > 0)
+            try
             {
-                ms.Write(buf, 0, n);
-                if (ms.Length > maxBytes)
+                await using var s = await r.Content.ReadAsStreamAsync(ct);
+                var buf = new byte[81920];
+                int n;
+                while ((n = await s.ReadAsync(buf, ct)) > 0)
                 {
-                    throw new AgentError("input_invalid", "INPUT-002", "read", "Tệp vượt cỡ cho phép");
+                    ms.Write(buf, 0, n);
+                    if (ms.Length > maxBytes)
+                    {
+                        throw new AgentError("input_invalid", "INPUT-002", "read", "Tệp vượt cỡ cho phép");
+                    }
                 }
+            }
+            catch (Exception e) when (e is HttpRequestException or IOException || e is TaskCanceledException && !ct.IsCancellationRequested)
+            {
+                throw new AgentError("input_invalid", "INPUT-003", "read", "Không tải được tệp", retryable: true);
             }
 
             var data = ms.ToArray();
@@ -65,7 +72,7 @@ public sealed class PresignedObjectStore(HttpClient http, long maxBytes = 50L <<
         {
             r = await http.PutAsync(url, content, ct);
         }
-        catch (HttpRequestException)
+        catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException && !ct.IsCancellationRequested)
         {
             throw AgentError.Internal("Không ghi được đầu ra", retryable: true);
         }

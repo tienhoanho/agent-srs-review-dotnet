@@ -84,11 +84,12 @@ public sealed class GatewayLlm(HttpClient http, string url, string runToken, str
                     // thân không phải JSON
                 }
 
-                var code = env?["messageCode"]?.GetValue<string>() ?? $"HTTP-{(int)r.StatusCode}";
-                var message = env?["message"]?.ToString() ?? "";
+                var obj = env as JsonObject;
+                var code = obj?["messageCode"] is JsonValue mc && mc.TryGetValue<string>(out var mcs) ? mcs : $"HTTP-{(int)r.StatusCode}";
+                var message = obj?["message"]?.ToString() ?? "";
                 if ((int)r.StatusCode == 200 && code == "API-00000")
                 {
-                    return Parse(env!["data"] as JsonObject ?? [], fails, watch.ElapsedMilliseconds);
+                    return Parse(obj?["data"] as JsonObject ?? [], fails, watch.ElapsedMilliseconds);
                 }
 
                 if (Codes.TryGetValue(code, out var kind))
@@ -114,7 +115,7 @@ public sealed class GatewayLlm(HttpClient http, string url, string runToken, str
     private LlmAnswer Parse(JsonObject data, int fails, long ms)
     {
         var u = data["usage"] as JsonObject ?? [];
-        long N(string k) => u[k]?.GetValue<long>() ?? 0;
+        long N(string k) => u[k] is JsonValue x && x.TryGetValue<long>(out var n) ? n : 0;
         var id = data["id"]?.ToString() ?? "";
         var used = new UsageByModel
         {

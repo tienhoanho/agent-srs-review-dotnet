@@ -52,6 +52,7 @@ public sealed class A2aTask : IProgressSink
     public string State { get; private set; } = TaskState.Submitted;
     public string At { get; private set; } = Now();
     public Task Pump { get; }
+    public DateTime? FinishedAt { get; private set; }
 
     public JsonObject View()
     {
@@ -87,6 +88,7 @@ public sealed class A2aTask : IProgressSink
             _outbox.Writer.TryWrite(new JsonObject { ["statusUpdate"] = update });
             if (final)
             {
+                FinishedAt = DateTime.UtcNow;
                 _outbox.Writer.TryComplete();
             }
         }
@@ -125,8 +127,9 @@ public sealed class A2aTask : IProgressSink
 }
 
 /// <summary>Task trong bộ nhớ, an toàn luồng; một messageId chỉ tạo một task (gửi lặp trả task cũ).</summary>
-public sealed class TaskRegistry(int maxActive)
+public sealed class TaskRegistry(int maxActive, TimeSpan? retention = null)
 {
+    private readonly TimeSpan _retention = retention ?? TimeSpan.FromHours(24);
     private readonly ConcurrentDictionary<string, A2aTask> _tasks = new();
     private readonly Dictionary<string, string> _byMessage = [];
     private readonly object _lock = new();
@@ -151,6 +154,7 @@ public sealed class TaskRegistry(int maxActive)
                 return (seen, true);
             }
 
+            Evict();
             if (_tasks.Values.Count(t => TaskState.Active(t.State)) >= maxActive)
             {
                 return (null, false);
@@ -164,6 +168,21 @@ public sealed class TaskRegistry(int maxActive)
             }
 
             return (task, false);
+        }
+    }
+
+    /// <summary>Bỏ task đã kết thúc quá thời gian giữ (nền tảng đã nhận callback cuối hoặc đã đối soát bằng GetTask).</summary>
+    private void Evict()
+    {
+        var cutoff = DateTime.UtcNow - _retention;
+        foreach (var t in _tasks.Values.Where(t => !TaskState.Active(t.State) && t.FinishedAt is { } f && f < cutoff).ToList())
+        {
+            _tasks.TryRemove(t.Id, out _);
+            t.Cancel.Dispose();
+            foreach (var m in _byMessage.Where(kv => kv.Value == t.Id).Select(kv => kv.Key).ToList())
+            {
+                _byMessage.Remove(m);
+            }
         }
     }
 }

@@ -49,5 +49,8 @@ public sealed record TraceMatrix
         UrdRequirements.Where(u => u.Kind == kind && Links.All(l => l.Urd.Key != u.Key) && Pending.All(l => l.Urd.Key != u.Key));
 
     public IEnumerable<RequirementRef> ExtraInSrs(RequirementKind kind) =>
-        SrsRequirements.Where(s => s.Kind == kind && s.Code.Length > 0 && Links.All(l => l.Srs.Key != s.Key) && Pending.All(l => l.Srs.Key != s.Key));
+        SrsRequirements.Where(s => s.Kind == kind && s.Code.Length > 0
+                                   && UrdRequirements.All(u => u.Code != s.Code)
+                                   && Links.All(l => l.Srs.Key != s.Key && l.Urd.Code != s.Code)
+                                   && Pending.All(l => l.Srs.Key != s.Key));
 }

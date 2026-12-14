@@ -276,16 +276,18 @@ public static class DevEndpoint
         try
         {
             var (result, _) = await review.ReviewAsync(cmd, NullProgress.Instance, new Usage(), ct);
-            foreach (var url in inputs.Select(i => i!["files"]![0]!["ref"]!["url"]!.ToString()))
-            {
-                store.Take(url);
-            }
-
             return Results.Text(JsonSerializer.Serialize(result, ReviewSrs.Json), "application/json", Encoding.UTF8);
         }
         catch (AgentError e)
         {
             return Results.Json(e.ToDocument(null), statusCode: 422);
+        }
+        finally
+        {
+            foreach (var url in inputs.Select(i => i!["files"]![0]!["ref"]!["url"]!.ToString()))
+            {
+                store.Take(url);
+            }
         }
     }
 }
