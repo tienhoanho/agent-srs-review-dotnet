@@ -38,8 +38,9 @@ config:
   template: ""            # nội dung bieu-mau-srs.yaml; rỗng = dùng bản trong image
 
 service:
-  type: ClusterIP
+  type: ClusterIP         # NodePort = mở thẳng IP node:nodePort
   port: 80
+  nodePort: ""            # chỉ dùng khi type NodePort; rỗng = Kubernetes tự chọn (30000–32767)
 
 ingress:
   enabled: false
