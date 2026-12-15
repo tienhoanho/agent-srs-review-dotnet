@@ -83,7 +83,8 @@ if (Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT") is { Lengt
 
 var app = builder.Build();
 var devEndpointsOn = app.Environment.IsDevelopment() || env("DEV_ENDPOINTS", "") == "1";
-if (devEndpointsOn)
+// OPENAPI_ENDPOINTS=1 mở riêng /openapi + /scalar (chỉ tài liệu) mà không mở /dev/review
+if (devEndpointsOn || env("OPENAPI_ENDPOINTS", "") == "1")
 {
     app.MapOpenApi();
     app.MapScalarApiReference(o => o.WithTitle($"{card.Code} API"));

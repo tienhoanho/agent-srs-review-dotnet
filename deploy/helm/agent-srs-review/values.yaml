@@ -15,7 +15,8 @@ agent:
   cardFile: cards/agent-card-gateway.yaml
   publicUrl: ""           # URL nền tảng gọi tới agent, vd https://srs-review.example.vn; rỗng = lấy theo ingress
   llmGatewayUrl: ""       # LLM_GATEWAY_URL: gateway duy nhất được nhận run token (card gateway)
-  devEndpoints: false     # true = mở /dev/review (chỉ môi trường thử)
+  devEndpoints: false     # true = mở /dev/review (chỉ môi trường thử; không cần khoá) và cả /openapi, /scalar
+  openApi: false          # true = chỉ mở tài liệu /openapi/v1.json và giao diện /scalar/v1, không mở /dev/review
   ai:
     timeoutSeconds: 960
     maxOutputTokens: 8192

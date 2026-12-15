@@ -33,7 +33,7 @@ curl -F srs=@srs.docx -F urd=@urd.docx http://localhost:5000/dev/review   # ch�
 dotnet run --project src/SrsReview.ExtractCli -- srs.docx --headings      # xem cây mục đã tách
 ```
 
-Khi `DEV_ENDPOINTS=1` (hoặc môi trường Development), tài liệu OpenAPI của toàn bộ API (REST + JSON-RPC `/a2a`) có tại
+Khi `DEV_ENDPOINTS=1` (hoặc môi trường Development), hoặc `OPENAPI_ENDPOINTS=1` (chỉ mở tài liệu, không mở `/dev/review`; Helm: `agent.openApi=true`), tài liệu OpenAPI của toàn bộ API (REST + JSON-RPC `/a2a`) có tại
 `/openapi/v1.json`, xem bằng giao diện kiểu Swagger tại `/scalar/v1` (`http://localhost:5000/scalar/v1`).
 
 Biến môi trường: `AR_API_KEY`, `AGENT_PUBLIC_URL`, `AGENT_CARD_FILE`, `LLM_GATEWAY_URL`, `AGENT_LLM_PRIVATE_KEY_FILE`,
