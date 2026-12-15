@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Scalar.AspNetCore;
 using SrsReview.Ai;
 using SrsReview.Api;
 using SrsReview.Application;
@@ -25,7 +26,7 @@ var card = AgentCard.Load(Resolve(env("AGENT_CARD_FILE", "cards/agent-card-gatew
 var criteria = YamlConfig.LoadCriteria(Resolve(env("CRITERIA_FILE", "config/criteria-srs.yaml")));
 var template = YamlConfig.LoadTemplate(Resolve(env("TEMPLATE_FILE", "config/bieu-mau-srs.yaml")));
 var registry = new CriterionRegistry(criteria, RulesAssembly.Value);
-var settings = new ApiSettings(env("AGENT_PUBLIC_URL", "http://localhost:8080"), env("AR_API_KEY", ""), card.MaxRequestBytes);
+var settings = new ApiSettings(env("AGENT_PUBLIC_URL", "http://localhost:5080"), env("AR_API_KEY", ""), card.MaxRequestBytes);
 
 builder.Services.AddHttpClient("objects", c => c.Timeout = TimeSpan.FromSeconds(120));
 builder.Services.AddHttpClient("llm", c => c.Timeout = TimeSpan.FromSeconds(double.Parse(env("AI_TIMEOUT_S", "960"))));
@@ -59,6 +60,16 @@ builder.Services.AddSingleton(sp => new ReviewSrs(
     template,
     card.Version));
 builder.Services.AddSingleton<TaskRunner>();
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer((doc, _, _) =>
+{
+    doc.Info.Title = card.Code;
+    doc.Info.Version = card.Version;
+    doc.Info.Description = "Agent chấm SRS theo bộ tiêu chí cấu hình. Có hai nhóm endpoint: " +
+        "REST (health, agent-card, dev/review) và JSON-RPC 2.0 qua một endpoint duy nhất /a2a " +
+        "(SendMessage, GetTask, CancelTask theo chuẩn A2A).";
+    doc.Servers = [new() { Url = settings.PublicUrl }];
+    return Task.CompletedTask;
+}));
 if (Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT") is { Length: > 0 })
 {
     builder.Services.AddOpenTelemetry()
@@ -71,14 +82,51 @@ if (Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT") is { Lengt
 }
 
 var app = builder.Build();
-app.MapGet("/health", () => Results.Json(new { status = "UP" }));
+var devEndpointsOn = app.Environment.IsDevelopment() || env("DEV_ENDPOINTS", "") == "1";
+if (devEndpointsOn)
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(o => o.WithTitle($"{card.Code} API"));
+}
+
+app.MapGet("/health", () => Results.Json(new HealthResponse("UP")))
+    .WithName("GetHealth")
+    .WithSummary("Kiểm tra tình trạng dịch vụ")
+    .WithDescription("Trả về {\"status\":\"UP\"} khi dịch vụ đang chạy.")
+    .WithTags("Hệ thống")
+    .Produces<HealthResponse>(StatusCodes.Status200OK);
 var rendered = card.Render(settings.PublicUrl);
-app.MapGet("/.well-known/agent-card.json", () => Results.Text(rendered.ToJsonString(ReviewSrs.Json), "application/json", Encoding.UTF8));
-app.MapPost("/a2a", (HttpRequest req, TaskRegistry tasks, TaskRunner runner, PushNotifier notifier) => A2aEndpoint.HandleAsync(req, settings, card, tasks, runner, notifier));
-if (app.Environment.IsDevelopment() || env("DEV_ENDPOINTS", "") == "1")
+app.MapGet("/.well-known/agent-card.json", () => Results.Text(rendered.ToJsonString(ReviewSrs.Json), "application/json", Encoding.UTF8))
+    .WithName("GetAgentCard")
+    .WithSummary("Agent Card (A2A)")
+    .WithDescription("Mô tả agent theo chuẩn A2A: khả năng, giới hạn, URL của endpoint /a2a.")
+    .WithTags("Hệ thống")
+    .Produces(StatusCodes.Status200OK, contentType: "application/json");
+app.MapPost("/a2a", (HttpRequest req, TaskRegistry tasks, TaskRunner runner, PushNotifier notifier) => A2aEndpoint.HandleAsync(req, settings, card, tasks, runner, notifier))
+    .WithName("A2aJsonRpc")
+    .WithSummary("JSON-RPC 2.0: SendMessage / GetTask / CancelTask")
+    .WithDescription("Endpoint A2A duy nhất, nhận JSON-RPC 2.0 qua POST (yêu cầu header X-API-Key). " +
+        "method=SendMessage giao task chấm SRS mới (params.message.parts chứa phần data schema ar.run.v1 " +
+        "với agentCode/agentVersion khớp agent card); method=GetTask đọc trạng thái task theo params.id; " +
+        "method=CancelTask huỷ task đang chạy theo params.id.")
+    .WithTags("A2A (JSON-RPC)")
+    .Accepts<JsonRpcRequest>("application/json")
+    .Produces<JsonRpcResponse>(StatusCodes.Status200OK)
+    .Produces(StatusCodes.Status401Unauthorized)
+    .Produces(StatusCodes.Status413PayloadTooLarge);
+if (devEndpointsOn)
 {
     app.MapPost("/dev/review", DevEndpoint.ReviewAsync).DisableAntiforgery()
-        .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(200L << 20));
+        .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(200L << 20))
+        .WithName("DevReview")
+        .WithSummary("Chấm luật SRS/URD trực tiếp (chỉ bật ở môi trường dev)")
+        .WithDescription("Nhận multipart/form-data: trường file srs (bắt buộc), urd, prd, srs-truoc, bieu-mau; " +
+            "trường text tuỳ chọn loai-du-an, phien-ban-pm. Chạy bước 1–7 chấm theo luật (không gọi AI) và " +
+            "trả thẳng result.json, không ghi khe.")
+        .WithTags("Dev")
+        .Produces(StatusCodes.Status200OK, contentType: "application/json")
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 }
 
 app.Run();

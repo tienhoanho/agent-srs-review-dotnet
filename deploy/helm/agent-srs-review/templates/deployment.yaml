@@ -35,9 +35,9 @@ spec:
           securityContext: {{ toYaml .Values.securityContext | nindent 12 }}
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: 5080
           env:
-            - {name: ASPNETCORE_URLS, value: "http://+:8080"}
+            - {name: ASPNETCORE_URLS, value: "http://+:5080"}
             - {name: HOME, value: /tmp}
             - {name: TMPDIR, value: /tmp}
             - {name: AGENT_CARD_FILE, value: {{ .Values.agent.cardFile | quote }}}

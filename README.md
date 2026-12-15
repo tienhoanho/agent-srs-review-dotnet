@@ -33,6 +33,9 @@ curl -F srs=@srs.docx -F urd=@urd.docx http://localhost:5000/dev/review   # ch�
 dotnet run --project src/SrsReview.ExtractCli -- srs.docx --headings      # xem cây mục đã tách
 ```
 
+Khi `DEV_ENDPOINTS=1` (hoặc môi trường Development), tài liệu OpenAPI của toàn bộ API (REST + JSON-RPC `/a2a`) có tại
+`/openapi/v1.json`, xem bằng giao diện kiểu Swagger tại `/scalar/v1` (`http://localhost:5000/scalar/v1`).
+
 Biến môi trường: `AR_API_KEY`, `AGENT_PUBLIC_URL`, `AGENT_CARD_FILE`, `LLM_GATEWAY_URL`, `AGENT_LLM_PRIVATE_KEY_FILE`,
 `AGENT_LLM_KEY_ID`, `AI_TIMEOUT_S` (960), `AI_MAX_OUTPUT_TOKENS` (8192), `AI_MAX_INPUT_CHARS`, `AI_MAX_PARALLEL` (4),
 `AI_EFFORT` (high), `OTEL_EXPORTER_OTLP_ENDPOINT` (bật trace gửi MLflow / collector), `DEV_ENDPOINTS=1`.
@@ -73,7 +76,7 @@ src/SrsReview.Rules           41 luật
 src/SrsReview.Ai              hỏi AI + kiểm trích dẫn
 src/SrsReview.Reporting       Markdown, graph.json, xlsx (ClosedXML)
 src/SrsReview.Infrastructure  object store, push, LLM gateway / Anthropic / Claude CLI, phong bì khoá, YAML
-src/SrsReview.Api             Minimal API: /health, /.well-known/agent-card.json, /a2a, /dev/review
+src/SrsReview.Api             Minimal API: /health, /.well-known/agent-card.json, /a2a, /dev/review, /openapi, /scalar
 config/                       criteria-srs.yaml (41 tiêu chí + tham số + danh mục pháp lý), bieu-mau-srs.yaml
 cards/                        3 agent card
 eval/                         eval bằng MLflow (Python, uv)
