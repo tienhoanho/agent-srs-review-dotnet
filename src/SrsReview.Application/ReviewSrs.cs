@@ -125,7 +125,7 @@ public sealed class ReviewSrs(
             JobId = cmd.JobId.Length > 0 ? cmd.JobId : "SRSREVIEW",
             CommandId = cmd.CommandId,
             Mode = cmd.Mode,
-            Items = set.Items.Select(d => items[d.Code]).ToList(),
+            Items = set.Items.Select(d => ResultAssembler.Conform(d, items[d.Code])).ToList(),
             Findings = outcomes.Values.SelectMany(o => o.Findings)
                 .GroupBy(f => f.Fingerprint).Select(g => g.First()).ToList(),
             Usage = usage.ToDocument(),
@@ -281,4 +281,30 @@ public static class ResultAssembler
     }
 
     public static string Clip(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
+
+    /// <summary>Hợp đồng A2A (result.schema.json) yêu cầu items[].evidence không rỗng; một số luật kết luận
+    /// (vd đếm đủ mục biểu mẫu, không áp dụng, lỗi luật) vốn không có trích dẫn cụ thể nên gắn tạm 1 căn cứ
+    /// tổng quát từ chính lý do kết luận, đánh dấu citationValid=false vì không phải trích nguyên văn.</summary>
+    public static ItemResult EnsureEvidence(ItemResult item) => item.Evidence.Count > 0 ? item : item with
+    {
+        Evidence = [new Evidence("Toàn tài liệu", Clip(item.Reason, 500), false, Inputs.Srs)],
+    };
+
+    /// <summary>Hợp đồng A2A: verdict = needs_human phải kèm needsHumanDetail (câu hỏi cho người duyệt).
+    /// Luật và AI chỉ trả lý do, nên dựng câu hỏi từ tên tiêu chí, trích dẫn và lý do.</summary>
+    public static ItemResult EnsureHumanDetail(CriterionDefinition def, ItemResult item) =>
+        item.Verdict != Verdict.NeedsHuman || item.NeedsHumanDetail is not null ? item : item with
+        {
+            NeedsHumanDetail = new NeedsHumanDetail(
+                Clip($"Chốt kết luận tiêu chí {def.Code} ({def.Title}): Đạt / Không đạt / N/A", 1000),
+                Clip(item.Evidence.Count > 0
+                    ? string.Join("; ", item.Evidence.Select(e => $"{e.Location}: {e.Quote}"))
+                    : "Không có trích dẫn cụ thể", 2000),
+                Clip(item.Reason, 1000),
+                def.Guidance.Length > 0 ? Clip(def.Guidance, 1000) : null),
+        };
+
+    /// <summary>Đưa một ItemResult về đúng các luật của result.schema.json trước khi trả nền tảng.</summary>
+    public static ItemResult Conform(CriterionDefinition def, ItemResult item) =>
+        EnsureHumanDetail(def, EnsureEvidence(item));
 }

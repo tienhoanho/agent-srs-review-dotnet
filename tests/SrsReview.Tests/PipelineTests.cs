@@ -68,6 +68,18 @@ public class PipelineTests
         Assert.Contains("read_started", progress.Milestones);
         Assert.Contains("publish_started", progress.Milestones);
         Assert.True(store.Files["mem://out/xlsx"].Length > 0);
+        foreach (var item in result.RootElement.GetProperty("items").EnumerateArray())
+        {
+            Assert.True(item.GetProperty("evidence").GetArrayLength() > 0,
+                $"{item.GetProperty("criterionCode").GetString()} có evidence rỗng: vi phạm result.schema.json#ResultDocument");
+            if (item.GetProperty("verdict").GetString() == "needs_human")
+            {
+                Assert.True(item.TryGetProperty("needsHumanDetail", out var q)
+                    && q.GetProperty("decisionNeeded").GetString()!.Length > 0
+                    && q.GetProperty("unclear").GetString()!.Length > 0,
+                    $"{item.GetProperty("criterionCode").GetString()} needs_human thiếu needsHumanDetail: vi phạm result.schema.json#ResultDocument");
+            }
+        }
     }
 
     [Fact]

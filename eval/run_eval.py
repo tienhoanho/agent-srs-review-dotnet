@@ -7,7 +7,7 @@ gold.jsonl (không đưa vào git: tài liệu thật của khách hàng), mỗi
   {"case": "ioc", "files": {"srs": "samples/ioc_srs.docx", "urd": "samples/ioc_urd.docx"},
    "labels": {"SRS-A04": "fail", "SRS-A05": "pass", ...}}
 
-Chạy:  cd eval && uv sync && uv run srs-eval --agent http://127.0.0.1:8080
+Chạy:  cd eval && uv sync && uv run srs-eval --agent http://127.0.0.1:5080
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ def score(rows: list[dict]) -> dict[str, float]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--agent", default="http://127.0.0.1:8080")
+    ap.add_argument("--agent", default="http://127.0.0.1:5080")
     ap.add_argument("--gold", default="data/gold.jsonl")
     ap.add_argument("--experiment", default="srs-review")
     a = ap.parse_args()

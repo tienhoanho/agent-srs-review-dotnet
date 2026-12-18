@@ -6,6 +6,11 @@ image:
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 
+# Ánh xạ DNS tĩnh vào /etc/hosts của pod (PodSpec.hostAliases); dùng khi CoreDNS cluster không resolve được
+# host nội bộ của nền tảng (vd agent-review.<ten-mien-noi-bo>). Rỗng = không thêm gì.
+# vd: [{ip: "10.171.132.139", hostnames: ["agent-review.ktht-ai.local"]}]
+hostAliases: []
+
 # Task A2A giữ trong bộ nhớ của pod: chạy 1 bản. Nhiều bản cần sticky routing theo taskId, chart này không làm.
 replicaCount: 1
 
@@ -15,7 +20,8 @@ agent:
   cardFile: cards/agent-card-gateway.yaml
   publicUrl: ""           # URL nền tảng gọi tới agent, vd https://srs-review.example.vn; rỗng = lấy theo ingress
   llmGatewayUrl: ""       # LLM_GATEWAY_URL: gateway duy nhất được nhận run token (card gateway)
-  devEndpoints: false     # true = mở /dev/review (chỉ môi trường thử)
+  devEndpoints: false     # true = mở /dev/review (chỉ môi trường thử; không cần khoá) và cả /openapi, /scalar
+  openApi: false          # true = chỉ mở tài liệu /openapi/v1.json và giao diện /scalar/v1, không mở /dev/review
   ai:
     timeoutSeconds: 960
     maxOutputTokens: 8192
@@ -38,8 +44,9 @@ config:
   template: ""            # nội dung bieu-mau-srs.yaml; rỗng = dùng bản trong image
 
 service:
-  type: ClusterIP
+  type: ClusterIP         # NodePort = mở thẳng IP node:nodePort
   port: 80
+  nodePort: ""            # chỉ dùng khi type NodePort; rỗng = Kubernetes tự chọn (30000–32767)
 
 ingress:
   enabled: false
