@@ -64,6 +64,9 @@ helm upgrade --install srs-review deploy/helm/agent-srs-review \
 - Mở ra ngoài: `--set ingress.enabled=true --set ingress.host=srs.example.vn`. Ingress chỉ mở `/.well-known/agent-card.json`, `/health`, `/a2a`.
 - Giữ `replicaCount: 1`: task A2A nằm trong bộ nhớ của pod.
 - Ghi đè bộ tiêu chí: `--set-file config.criteria=./criteria-srs.yaml`.
+- CoreDNS của cluster không resolve được host nội bộ của nền tảng (vd `agent-review.<miền-nội-bộ>`, dùng để tải file đầu vào
+  và gửi webhook): thêm ánh xạ tĩnh bằng `hostAliases`, ví dụ
+  `--set-json 'hostAliases=[{"ip":"10.171.132.139","hostnames":["agent-review.ktht-ai.local"]}]'`.
 
 ## Cấu trúc
 

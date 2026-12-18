@@ -6,6 +6,11 @@ image:
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 
+# Ánh xạ DNS tĩnh vào /etc/hosts của pod (PodSpec.hostAliases); dùng khi CoreDNS cluster không resolve được
+# host nội bộ của nền tảng (vd agent-review.<ten-mien-noi-bo>). Rỗng = không thêm gì.
+# vd: [{ip: "10.171.132.139", hostnames: ["agent-review.ktht-ai.local"]}]
+hostAliases: []
+
 # Task A2A giữ trong bộ nhớ của pod: chạy 1 bản. Nhiều bản cần sticky routing theo taskId, chart này không làm.
 replicaCount: 1
 
