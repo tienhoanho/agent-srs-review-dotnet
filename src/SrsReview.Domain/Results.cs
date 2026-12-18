@@ -15,6 +15,13 @@ public sealed record Evidence(
     internal static string Clip(string s, int max) => s.Length <= max ? s : s[..max];
 }
 
+/// <summary>ItemResult.needsHumanDetail: câu hỏi cho người duyệt, bắt buộc khi verdict = needs_human.</summary>
+public sealed record NeedsHumanDetail(
+    [property: JsonPropertyName("decisionNeeded")] string DecisionNeeded,
+    [property: JsonPropertyName("documentSays")] string DocumentSays,
+    [property: JsonPropertyName("unclear")] string Unclear,
+    [property: JsonPropertyName("suggestion")] string? Suggestion = null);
+
 public sealed record MissingInput(
     [property: JsonPropertyName("inputKey")] string InputKey,
     [property: JsonPropertyName("reason")] string Reason,
@@ -38,6 +45,7 @@ public sealed record ItemResult
     [JsonPropertyName("promptVersion")] public string? PromptVersion { get; init; }
     [JsonPropertyName("evidenceGrade")] public EvidenceGrade? EvidenceGrade { get; init; }
     [JsonPropertyName("missingInputs")] public IReadOnlyList<MissingInput>? MissingInputs { get; init; }
+    [JsonPropertyName("needsHumanDetail")] public NeedsHumanDetail? NeedsHumanDetail { get; init; }
 }
 
 public sealed record FindingEvidence(
