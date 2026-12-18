@@ -27,7 +27,7 @@ capabilities:
             providerTypes: [anthropic_api, claude_cli]
             needs: [apiKey, model, baseUrl]
             credentialEncryption: {alg: RSA-OAEP-256+A256GCM}   # keyId + publicKeyJwk điền lúc chạy
-        agentVersion: 0.1.0
+        agentVersion: 0.1.1
         operations:
           - name: score
             outputSlots:
@@ -43,7 +43,7 @@ capabilities:
         declaration:
           declarationSchemaVersion: 1
           agentCode: agent-srs-review
-          agentVersion: 0.1.0
+          agentVersion: 0.1.1
           displayName: Thẩm định SRS (gọi AI trực tiếp v2)
           integration:
             mode: dynamic
