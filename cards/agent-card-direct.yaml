@@ -44,7 +44,7 @@ capabilities:
           declarationSchemaVersion: 1
           agentCode: agent-srs-review
           agentVersion: 0.1.0
-          displayName: Thẩm định SRS (gọi AI trực tiếp)
+          displayName: Thẩm định SRS (gọi AI trực tiếp v2)
           integration:
             mode: dynamic
             code: SRSCL
