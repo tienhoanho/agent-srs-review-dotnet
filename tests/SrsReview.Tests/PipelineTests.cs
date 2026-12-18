@@ -68,6 +68,11 @@ public class PipelineTests
         Assert.Contains("read_started", progress.Milestones);
         Assert.Contains("publish_started", progress.Milestones);
         Assert.True(store.Files["mem://out/xlsx"].Length > 0);
+        foreach (var item in result.RootElement.GetProperty("items").EnumerateArray())
+        {
+            Assert.True(item.GetProperty("evidence").GetArrayLength() > 0,
+                $"{item.GetProperty("criterionCode").GetString()} có evidence rỗng: vi phạm result.schema.json#ResultDocument");
+        }
     }
 
     [Fact]

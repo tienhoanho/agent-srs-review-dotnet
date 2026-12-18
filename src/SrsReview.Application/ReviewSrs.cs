@@ -125,7 +125,7 @@ public sealed class ReviewSrs(
             JobId = cmd.JobId.Length > 0 ? cmd.JobId : "SRSREVIEW",
             CommandId = cmd.CommandId,
             Mode = cmd.Mode,
-            Items = set.Items.Select(d => items[d.Code]).ToList(),
+            Items = set.Items.Select(d => ResultAssembler.EnsureEvidence(items[d.Code])).ToList(),
             Findings = outcomes.Values.SelectMany(o => o.Findings)
                 .GroupBy(f => f.Fingerprint).Select(g => g.First()).ToList(),
             Usage = usage.ToDocument(),
@@ -281,4 +281,12 @@ public static class ResultAssembler
     }
 
     public static string Clip(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
+
+    /// <summary>Hợp đồng A2A (result.schema.json) yêu cầu items[].evidence không rỗng; một số luật kết luận
+    /// (vd đếm đủ mục biểu mẫu, không áp dụng, lỗi luật) vốn không có trích dẫn cụ thể nên gắn tạm 1 căn cứ
+    /// tổng quát từ chính lý do kết luận, đánh dấu citationValid=false vì không phải trích nguyên văn.</summary>
+    public static ItemResult EnsureEvidence(ItemResult item) => item.Evidence.Count > 0 ? item : item with
+    {
+        Evidence = [new Evidence("Toàn tài liệu", Clip(item.Reason, 500), false, Inputs.Srs)],
+    };
 }
