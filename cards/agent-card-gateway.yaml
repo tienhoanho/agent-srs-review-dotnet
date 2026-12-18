@@ -66,7 +66,7 @@ capabilities:
           outputs:
             checklist: {criteriaSetId: srs-checklist}
             artifacts: [{kind: report, formats: [md], releaseDefault: true}]
-          criteriaSets: [{setId: srs-checklist, kind: checklist, bundled: true}]
+          criteriaSets: [{setId: srs-checklist, kind: checklist, bundled: false}]
           ai: {askGranularity: criterion, needsTools: false}
           capabilities: {repoRead: false, rescore: false, publishChecklist: true, selfCheck: true, quotaResume: false}
           eval: {config: "eval/ (MLflow): bộ gold IOC, SmartCA"}
