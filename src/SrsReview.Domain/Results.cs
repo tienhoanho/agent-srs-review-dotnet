@@ -20,7 +20,7 @@ public sealed record NeedsHumanDetail(
     [property: JsonPropertyName("decisionNeeded")] string DecisionNeeded,
     [property: JsonPropertyName("documentSays")] string DocumentSays,
     [property: JsonPropertyName("unclear")] string Unclear,
-    [property: JsonPropertyName("suggestion")] string? Suggestion = null);
+    [property: JsonPropertyName("suggestion")] string Suggestion);
 
 public sealed record MissingInput(
     [property: JsonPropertyName("inputKey")] string InputKey,
@@ -80,7 +80,7 @@ public sealed record Finding
     [JsonPropertyName("level")] public FindingLevel Level { get; init; } = FindingLevel.Minor;
     [JsonPropertyName("evidence")] public required FindingEvidence Evidence { get; init; }
     [JsonPropertyName("secondEvidence")] public FindingEvidence? SecondEvidence { get; init; }
-    /// <summary>Bắt buộc theo result.schema.json#ResultDocument (findings[].citations): evidence và secondEvidence.</summary>
+    /// <summary>findings[].citations (tối đa 2): evidence và secondEvidence; đủ 2 khi matchStatus ∈ {matched, matched_pending, conflict}.</summary>
     [JsonPropertyName("citations")] public required IReadOnlyList<Citation> Citations { get; init; }
     [JsonPropertyName("docSection")] public string? DocSection { get; init; }
     [JsonPropertyName("action")] public string? Action { get; init; }
@@ -92,20 +92,23 @@ public sealed record Finding
     /// <summary>Phân loại lệch nội bộ của luật; ra JSON qua <see cref="ContractDeviationType"/>.</summary>
     [JsonIgnore] public DeviationType? DeviationType { get; init; }
 
-    /// <summary>findings[].deviationType theo enum của result.schema.json (missing_document, wrong_function,
-    /// wrong_rule, not_found_in_scanned_code, value_mismatch…). Loại nội bộ không có trong hợp đồng thì bỏ
-    /// trống (trường không bắt buộc), lý do lệch vẫn nằm ở title/reason.</summary>
+    /// <summary>findings[].deviationType theo enum 13 giá trị của a2a.schema.json (V1.4 §5.1, §3.5). Loại nội bộ
+    /// đối chiếu hai tài liệu quy về giá trị hợp đồng: thiếu ở SRS → missing_document; lệch phiên bản → value_mismatch;
+    /// SRS thừa chức năng không có ở URD → needs_clarification (bỏ khỏi SRS hay bổ sung vào URD cần làm rõ).</summary>
     [JsonPropertyName("deviationType")]
     public string? ContractDeviationType => DeviationType switch
     {
         Domain.DeviationType.MissingDocument or Domain.DeviationType.MissingInLaterDocument => "missing_document",
         Domain.DeviationType.ValueMismatch or Domain.DeviationType.VersionMismatch => "value_mismatch",
+        Domain.DeviationType.NeedsClarification or Domain.DeviationType.ExtraInLaterDocument => "needs_clarification",
+        Domain.DeviationType.ChangeLevelMisdeclared => "change_level_misdeclared",
         _ => null,
     };
     [JsonPropertyName("basis")] public FindingBasis? Basis { get; init; }
     [JsonPropertyName("evidenceGrade")] public EvidenceGrade? EvidenceGrade { get; init; }
-    /// <summary>Bắt buộc theo result.schema.json#ResultDocument (findings[].matchStatus).</summary>
-    [JsonPropertyName("matchStatus")] public required MatchStatus MatchStatus { get; init; }
+    /// <summary>Chỉ cho phát hiện ghép cặp (có direction): hợp đồng bắt buộc khi direction ∈ {doc_to_code, code_to_doc,
+    /// doc_to_doc}; matched / matched_pending / conflict phải kèm đúng 2 citations.</summary>
+    [JsonPropertyName("matchStatus")] public MatchStatus? MatchStatus { get; init; }
     [JsonPropertyName("pairedBy")] public PairedBy? PairedBy { get; init; }
     [JsonPropertyName("fixLocation")] public FixLocation? FixLocation { get; init; }
 }

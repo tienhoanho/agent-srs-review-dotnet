@@ -301,10 +301,18 @@ public static class ResultAssembler
                     ? string.Join("; ", item.Evidence.Select(e => $"{e.Location}: {e.Quote}"))
                     : "Không có trích dẫn cụ thể", 2000),
                 Clip(item.Reason, 1000),
-                def.Guidance.Length > 0 ? Clip(def.Guidance, 1000) : null),
+                // hợp đồng bắt buộc suggestion
+                Clip(def.Guidance.Length > 0 ? def.Guidance : $"Đối chiếu tài liệu với yêu cầu của tiêu chí {def.Code} rồi chốt kết luận", 1000)),
         };
 
-    /// <summary>Đưa một ItemResult về đúng các luật của result.schema.json trước khi trả nền tảng.</summary>
+    /// <summary>Hợp đồng A2A: verdict = fail phải kèm fixSuggestion.</summary>
+    public static ItemResult EnsureFixSuggestion(CriterionDefinition def, ItemResult item) =>
+        item.Verdict != Verdict.Fail || !string.IsNullOrWhiteSpace(item.FixSuggestion) ? item : item with
+        {
+            FixSuggestion = Clip(def.Guidance.Length > 0 ? $"Sửa theo yêu cầu tiêu chí {def.Code}: {def.Guidance}" : $"Sửa theo yêu cầu tiêu chí {def.Code} ({def.Title})", 4000),
+        };
+
+    /// <summary>Đưa một ItemResult về đúng các luật của a2a.schema.json#ItemResult trước khi trả nền tảng.</summary>
     public static ItemResult Conform(CriterionDefinition def, ItemResult item) =>
-        EnsureHumanDetail(def, EnsureEvidence(item));
+        EnsureFixSuggestion(def, EnsureHumanDetail(def, EnsureEvidence(item)));
 }

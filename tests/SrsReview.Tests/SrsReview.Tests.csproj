@@ -9,6 +9,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
     <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="JsonSchema.Net" />
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>

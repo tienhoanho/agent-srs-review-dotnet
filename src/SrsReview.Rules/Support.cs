@@ -33,6 +33,8 @@ internal static class Ev
         Evidence? second = null)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{code}|{title}|{where.Location}"));
+        Direction? direction = deviation is DeviationType.MissingInLaterDocument or DeviationType.ExtraInLaterDocument or DeviationType.ValueMismatch
+            ? Domain.Direction.DocToDoc : null;
         var first = new FindingEvidence(where.Location, Masker.Mask(where.Quote), where.CitationValid, where.DocRef);
         var other = second is null ? null : new FindingEvidence(second.Location, Masker.Mask(second.Quote), second.CitationValid, second.DocRef);
         return new Finding
@@ -46,16 +48,14 @@ internal static class Ev
             ItemCode = code,
             DeviationType = deviation,
             FixLocation = fix,
-            // Luật chấm một tài liệu: phát hiện là chỗ không khớp tiêu chí/biểu mẫu; lệch giá trị giữa
-            // các nguồn là xung đột. Luật ghép cặp (SRS-D03) tự ghi đè matched_pending khi cần.
-            MatchStatus = deviation is DeviationType.ValueMismatch or DeviationType.VersionMismatch
-                ? MatchStatus.Conflict : MatchStatus.NotMatched,
-            PairedBy = PairedBy.Rule,
+            // Chỉ phát hiện ghép cặp hai tài liệu (direction) mang trạng thái ghép: có vị trí ở cả hai phía là cặp đã
+            // ghép (matched, đủ 2 citations), chỉ một phía là không ghép được. Lỗi trong một tài liệu không có cặp.
+            MatchStatus = direction is null ? null : other is null ? MatchStatus.NotMatched : MatchStatus.Matched,
+            PairedBy = direction is null ? null : PairedBy.Rule,
             Action = action,
             Confidence = ResultAssembler.ConfidenceOf(Verdict.Fail, grade),
             EvidenceGrade = grade,
-            Direction = deviation is DeviationType.MissingInLaterDocument or DeviationType.ExtraInLaterDocument or DeviationType.ValueMismatch
-                ? Domain.Direction.DocToDoc : null,
+            Direction = direction,
         };
     }
 

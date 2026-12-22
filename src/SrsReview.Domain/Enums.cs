@@ -68,7 +68,6 @@ public enum FixLocation
     [JsonStringEnumMemberName("project_confirm")] ProjectConfirm,
     [JsonStringEnumMemberName("supplement_input")] SupplementInput,
     [JsonStringEnumMemberName("between_documents")] BetweenDocuments,
-    [JsonStringEnumMemberName("approver_confirm")] ApproverConfirm,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<MatchStatus>))]
