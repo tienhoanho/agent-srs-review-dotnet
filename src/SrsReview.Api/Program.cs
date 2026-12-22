@@ -76,7 +76,7 @@ if (Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT") is { Lengt
     Telemetry.RecordPrompts = env("TRACE_PROMPTS", "") == "1";
     builder.Services.AddOpenTelemetry()
         .ConfigureResource(r => r.AddService(card.Code, serviceVersion: card.Version))
-        .WithTracing(t => t.AddSource(Telemetry.Source.Name)
+        .WithTracing(t => t.AddSource(Telemetry.SourceName)
             // probe gọi /health liên tục: bỏ để không đổ trace rác vào MLflow
             .AddAspNetCoreInstrumentation(o => o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health"))
             .AddHttpClientInstrumentation(o =>

@@ -21,7 +21,10 @@ public static class Inputs
 
 public static class Telemetry
 {
-    public static readonly ActivitySource Source = new("SrsReview");
+    /// <summary>Hằng số: đọc không kích hoạt khởi tạo tĩnh (listener được gọi ngược ngay trong lúc tạo Source).</summary>
+    public const string SourceName = "SrsReview";
+
+    public static readonly ActivitySource Source = new(SourceName);
 
     /// <summary>Ghi prompt (đã che) và câu trả lời AI vào span (mlflow.spanInputs/Outputs). Mặc định tắt: tài liệu SRS đi theo trace.</summary>
     public static bool RecordPrompts { get; set; }
