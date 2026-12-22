@@ -54,6 +54,10 @@ public sealed class A2aTask : IProgressSink
     public Task Pump { get; }
     public DateTime? FinishedAt { get; private set; }
 
+    /// <summary>Sau CancelTask, chờ luồng chấm dừng ở bước an toàn (và ghi error.json nếu đã gọi AI) tối đa chừng này
+    /// rồi mới tự báo CANCELED; luồng chấm dừng sớm hơn thì nó tự báo.</summary>
+    public TimeSpan CancelGrace { get; init; } = TimeSpan.FromSeconds(30);
+
     public JsonObject View()
     {
         lock (_lock)
@@ -80,6 +84,13 @@ public sealed class A2aTask : IProgressSink
                 ["final"] = final,
                 ["status"] = new JsonObject { ["state"] = state, ["timestamp"] = At },
             };
+            // callback kết thúc mang ảnh chụp usage cuối (số cộng dồn, không giảm)
+            if (final && _usage is not null && metadata?["usage"] is null)
+            {
+                metadata ??= [];
+                metadata["usage"] = _usage.DeepClone();
+            }
+
             if (metadata is { Count: > 0 })
             {
                 update["metadata"] = metadata;
@@ -117,10 +128,17 @@ public sealed class A2aTask : IProgressSink
         Transition(TaskState.Working, metadata: meta);
     }
 
+    /// <summary>A4: chỉ phát lệnh dừng. Hợp đồng: agent dừng ở bước an toàn kế tiếp, ghi error.json (nếu đã gọi AI)
+    /// TRƯỚC, rồi mới báo P3 CANCELED final=true — TaskRunner báo khi luồng chấm trả về; quá CancelGrace thì tự báo.</summary>
     public void CancelTask()
     {
+        if (!TaskState.Active(State) || Cancel.IsCancellationRequested)
+        {
+            return;
+        }
+
         Cancel.Cancel();
-        Transition(TaskState.Canceled, final: true);
+        _ = Task.Delay(CancelGrace).ContinueWith(_ => Transition(TaskState.Canceled, final: true), TaskScheduler.Default);
     }
 
     private static string Now() => DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
@@ -199,6 +217,8 @@ public sealed class TaskRunner(ReviewSrs review, ILogger<TaskRunner> log)
             var outcome = await review.ExecuteAsync(task.Command, task, task.Cancel.Token);
             if (outcome is null)
             {
+                // bị huỷ: error.json (nếu có) đã ghi trong ExecuteAsync, giờ mới báo kết thúc
+                task.Transition(TaskState.Canceled, true);
                 return;
             }
 
