@@ -56,7 +56,7 @@ spec:
             - {name: AI_MAX_INPUT_CHARS, value: {{ .Values.agent.ai.maxInputChars | quote }}}
             - {name: AI_MAX_PARALLEL, value: {{ .Values.agent.ai.maxParallel | quote }}}
             - {name: AI_EFFORT, value: {{ .Values.agent.ai.effort | quote }}}
-            - {name: RESULT_FINDINGS, value: {{ ternary "1" "0" .Values.agent.resultFindings | quote }}}
+            - {name: RESULT_FINDINGS, value: {{ if .Values.agent.resultFindings }}"1"{{ else }}"0"{{ end }}}
             {{- if .Values.agent.openApi }}
             - {name: OPENAPI_ENDPOINTS, value: "1"}
             {{- end }}
