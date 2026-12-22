@@ -37,7 +37,8 @@ public sealed class ReviewSrs(
     IReportRenderer reports,
     CriterionRegistry registry,
     TemplateProfile template,
-    string agentVersion)
+    string agentVersion,
+    bool includeFindings = true)
 {
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -132,8 +133,10 @@ public sealed class ReviewSrs(
             CommandId = cmd.CommandId,
             Mode = cmd.Mode,
             Items = set.Items.Select(d => ResultAssembler.Conform(d, items[d.Code])).ToList(),
-            Findings = outcomes.Values.SelectMany(o => o.Findings)
-                .GroupBy(f => f.Fingerprint).Select(g => g.First()).ToList(),
+            // findings[] không bắt buộc theo hợp đồng; tắt thì nền tảng không hiện tab "Phát hiện".
+            Findings = includeFindings
+                ? outcomes.Values.SelectMany(o => o.Findings).GroupBy(f => f.Fingerprint).Select(g => g.First()).ToList()
+                : null,
             Usage = usage.ToDocument(),
         };
         return (result, context);

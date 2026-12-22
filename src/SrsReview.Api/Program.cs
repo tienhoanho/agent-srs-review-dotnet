@@ -58,7 +58,8 @@ builder.Services.AddSingleton(sp => new ReviewSrs(
     new ReportRenderer(),
     registry,
     template,
-    card.Version));
+    card.Version,
+    includeFindings: env("RESULT_FINDINGS", "0") == "1"));
 builder.Services.AddSingleton<TaskRunner>();
 builder.Services.AddOpenApi(o => o.AddDocumentTransformer((doc, _, _) =>
 {

@@ -120,6 +120,7 @@ public sealed record ResultDocument
     [JsonPropertyName("commandId")] public required string CommandId { get; init; }
     [JsonPropertyName("mode")] public required string Mode { get; init; }
     [JsonPropertyName("items")] public required IReadOnlyList<ItemResult> Items { get; init; }
-    [JsonPropertyName("findings")] public IReadOnlyList<Finding> Findings { get; init; } = [];
+    /// <summary>Không bắt buộc; null thì bỏ hẳn trường (nền tảng không hiện tab "Phát hiện").</summary>
+    [JsonPropertyName("findings")] public IReadOnlyList<Finding>? Findings { get; init; }
     [JsonPropertyName("usage")] public required UsageDocument Usage { get; init; }
 }

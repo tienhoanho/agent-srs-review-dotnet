@@ -66,7 +66,7 @@ public class ContractSchemaTests
         public void Report(string milestone, string label, int? done = null, int? total = null, UsageDocument? usage = null) { }
     }
 
-    private static async Task<byte[]> Run(byte[] srs, byte[]? urd)
+    private static async Task<byte[]> Run(byte[] srs, byte[]? urd, bool includeFindings = true)
     {
         var store = new Store();
         store.Files["mem://srs"] = srs;
@@ -85,9 +85,20 @@ public class ContractSchemaTests
              "errorOutput":{"url":"mem://out/error"}}
             """)!.AsObject());
         var review = new ReviewSrs(store, new OoxmlDocumentParser(), new NoLlm(), new TraceBuilder(Fixtures.Criteria.Settings), new AiReviewer(),
-            new ReportRenderer(), Fixtures.Registry, Fixtures.Template, "0.1.1");
+            new ReportRenderer(), Fixtures.Registry, Fixtures.Template, "0.1.1", includeFindings);
         await review.ExecuteAsync(cmd, new Silent(), CancellationToken.None);
         return store.Files["mem://out/result"];
+    }
+
+    [Fact]
+    public async Task Findings_off_omits_the_field()
+    {
+        var json = await Run(new DocxBuilder().Front().Heading(1, "TỔNG QUAN").Heading(2, "Mục đích").Para("Mục đích của tài liệu").Build(), null, includeFindings: false);
+        Assert.False(JsonNode.Parse(json)!.AsObject().ContainsKey("findings"));
+        if (Available)
+        {
+            AssertConforms(json);
+        }
     }
 
     [Fact]
