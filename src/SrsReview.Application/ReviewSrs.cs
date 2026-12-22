@@ -58,6 +58,12 @@ public sealed class ReviewSrs(
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            // Hợp đồng (CancelTask): nếu đã gọi AI, ghi error.json có usage để nền tảng tính đúng token đã tốn.
+            if (usage.Any)
+            {
+                await FailAsync(cmd, AgentError.Canceled(), usage, CancellationToken.None);
+            }
+
             return null;
         }
         catch (AgentError e)

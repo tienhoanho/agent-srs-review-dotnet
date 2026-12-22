@@ -74,14 +74,14 @@ public sealed class PresignedObjectStore(HttpClient http, long maxBytes = 50L <<
         }
         catch (Exception e) when (e is HttpRequestException || e is TaskCanceledException && !ct.IsCancellationRequested)
         {
-            throw AgentError.Internal("Không ghi được đầu ra", retryable: true);
+            throw AgentError.Internal("Không ghi được đầu ra", retryable: true, stage: "publish");
         }
 
         using (r)
         {
             if ((int)r.StatusCode >= 300)
             {
-                throw AgentError.Internal($"Không ghi được đầu ra (HTTP {(int)r.StatusCode})", retryable: true);
+                throw AgentError.Internal($"Không ghi được đầu ra (HTTP {(int)r.StatusCode})", retryable: true, stage: "publish");
             }
         }
     }

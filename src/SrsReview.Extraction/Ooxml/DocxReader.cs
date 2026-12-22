@@ -32,7 +32,8 @@ public sealed class DocxReader
         }
         catch (Exception e) when (e is OpenXmlPackageException or InvalidDataException or FileFormatException or System.Xml.XmlException)
         {
-            throw new AgentError("parse_failed", "INPUT-005", "read", $"Không đọc được {fileName}: tệp .docx hỏng");
+            // hợp đồng: detail không chứa tên tệp / chữ tài liệu
+            throw new AgentError("parse_failed", "INPUT-005", "read", "Không đọc được tệp: .docx hỏng");
         }
     }
 

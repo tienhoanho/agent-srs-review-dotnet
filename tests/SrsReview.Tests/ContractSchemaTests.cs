@@ -16,26 +16,40 @@ public class ContractSchemaTests
 {
     private static readonly string SchemaPath = Environment.GetEnvironmentVariable("A2A_SCHEMA_PATH") ?? "";
 
-    private static readonly Lazy<JsonSchema> ResultSchema = new(() =>
+    private static readonly Lazy<(BuildOptions Options, Uri Base)> Contract = new(() =>
     {
         var options = new BuildOptions { SchemaRegistry = new SchemaRegistry() };
-        var contract = JsonSchema.FromFile(SchemaPath, options);
-        return JsonSchema.FromText($$"""{"$ref":"{{contract.BaseUri}}#/$defs/ResultDocument"}""", options);
+        return (options, JsonSchema.FromFile(SchemaPath, options).BaseUri);
     });
+
+    private static readonly Dictionary<string, JsonSchema> Defs = [];
+
+    private static JsonSchema Def(string name)
+    {
+        lock (Defs)
+        {
+            if (!Defs.TryGetValue(name, out var schema))
+            {
+                schema = Defs[name] = JsonSchema.FromText($$"""{"$ref":"{{Contract.Value.Base}}#/$defs/{{name}}"}""", Contract.Value.Options);
+            }
+
+            return schema;
+        }
+    }
 
     internal static bool Available => SchemaPath.Length > 0;
 
-    internal static void AssertConforms(byte[] json)
+    internal static void AssertConforms(byte[] json, string def = "ResultDocument")
     {
         if (!Available)
         {
             return;
         }
 
-        var result = ResultSchema.Value.Evaluate(JsonDocument.Parse(json).RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+        var result = Def(def).Evaluate(JsonDocument.Parse(json).RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
         var errors = (result.Details ?? []).Where(d => d.Errors is { Count: > 0 })
             .SelectMany(d => d.Errors!.Select(e => $"{d.InstanceLocation}: {e.Value}")).Distinct().Take(20).ToList();
-        Assert.True(result.IsValid, "Sai hợp đồng a2a.schema.json#ResultDocument:\n" + string.Join("\n", errors));
+        Assert.True(result.IsValid, $"Sai hợp đồng a2a.schema.json#{def}:\n" + string.Join("\n", errors));
     }
 
     private sealed class Store : IObjectStore
@@ -119,6 +133,54 @@ public class ContractSchemaTests
              "usage":{"inputTokens":0,"outputTokens":0,"costUsd":0}}
             """;
         Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => AssertConforms(System.Text.Encoding.UTF8.GetBytes(json)));
+    }
+
+    public static TheoryData<string> AgentErrors() =>
+    [
+        "missing-input", "unsupported", "bad-command", "internal", "publish", "canceled", "need-ai-key", "dlp", "lost-session", "bad-ai-key",
+    ];
+
+    [Theory]
+    [MemberData(nameof(AgentErrors))]
+    public void Every_error_document_conforms(string kind)
+    {
+        Assert.SkipWhen(!Available, "Chưa đặt A2A_SCHEMA_PATH");
+        var error = kind switch
+        {
+            "missing-input" => AgentError.MissingInput(Inputs.Srs, "tài liệu SRS"),
+            "unsupported" => AgentError.Unsupported(Inputs.Srs, "pdf"),
+            "bad-command" => AgentError.BadCommand("Thiếu khe result"),
+            "internal" => AgentError.Internal("Lỗi nội bộ của agent: NullReferenceException"),
+            "publish" => AgentError.Internal("Không ghi được đầu ra (HTTP 403)", retryable: true, stage: "publish"),
+            "canceled" => AgentError.Canceled(),
+            "need-ai-key" => AgentError.NeedAiKey("Lệnh không có directLlm"),
+            "dlp" => AgentError.Dlp(),
+            "lost-session" => AgentError.LostSession(),
+            _ => AgentError.BadAiKey("Nhà cung cấp AI từ chối khoá"),
+        };
+        var usage = new Usage();
+        usage.Add(new UsageByModel { Model = "claude-sonnet-5-5", Via = "direct", ProviderType = "anthropic", Calls = 1, InputTokens = 100, OutputTokens = 20, DurationMs = 1200, RequestIds = ["msg_1"] });
+        AssertConforms(JsonSerializer.SerializeToUtf8Bytes(error.ToDocument(null), ReviewSrs.Json), "ErrorDocument");
+        AssertConforms(JsonSerializer.SerializeToUtf8Bytes(error.ToDocument(usage), ReviewSrs.Json), "ErrorDocument");
+    }
+
+    [Fact]
+    public async Task Pipeline_error_document_conforms()
+    {
+        Assert.SkipWhen(!Available, "Chưa đặt A2A_SCHEMA_PATH");
+        var store = new Store();
+        store.Files["mem://srs"] = [1, 2, 3];
+        var cmd = new RunCommand(JsonNode.Parse("""
+            {"schema":"ar.run.v1","agentCode":"a","agentVersion":"0.1.1",
+             "correlation":{"commandId":"123456789012345678","jobId":"J1","mode":"review"},
+             "inputs":[{"key":"srs","files":[{"fileId":"f1","name":"VNPT_TEST_SRS_v1.2.docx","format":"docx","ref":{"url":"mem://srs"}}]}],
+             "output":{"slots":[{"name":"result","url":"mem://out/result"}]},
+             "errorOutput":{"url":"mem://out/error"}}
+            """)!.AsObject());
+        var review = new ReviewSrs(store, new OoxmlDocumentParser(), new NoLlm(), new TraceBuilder(Fixtures.Criteria.Settings), new AiReviewer(),
+            new ReportRenderer(), Fixtures.Registry, Fixtures.Template, "0.1.1");
+        await review.ExecuteAsync(cmd, new Silent(), CancellationToken.None);
+        AssertConforms(store.Files["mem://out/error"], "ErrorDocument");
     }
 
     [Fact]
