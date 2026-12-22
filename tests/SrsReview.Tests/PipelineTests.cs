@@ -84,6 +84,8 @@ public class PipelineTests
         {
             Assert.True(f.TryGetProperty("matchStatus", out var m) && m.GetString()!.Length > 0,
                 $"{f.GetProperty("fingerprint").GetString()} thiếu matchStatus: vi phạm result.schema.json#ResultDocument");
+            Assert.True(f.TryGetProperty("citations", out var c) && c.GetArrayLength() > 0,
+                $"{f.GetProperty("fingerprint").GetString()} thiếu citations: vi phạm result.schema.json#ResultDocument");
         }
     }
 

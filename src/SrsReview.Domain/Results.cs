@@ -54,6 +54,19 @@ public sealed record FindingEvidence(
     [property: JsonPropertyName("citationValid")] bool CitationValid,
     [property: JsonPropertyName("docRef")] string? DocRef = null);
 
+/// <summary>Một trích dẫn của Finding.citations[] (result.schema.json): bằng chứng kèm phía và hạng căn cứ.</summary>
+public sealed record Citation(
+    [property: JsonPropertyName("side")] string Side,
+    [property: JsonPropertyName("docRef")] string? DocRef,
+    [property: JsonPropertyName("location")] string Location,
+    [property: JsonPropertyName("quote")] string Quote,
+    [property: JsonPropertyName("citationValid")] bool CitationValid,
+    [property: JsonPropertyName("grade")] EvidenceGrade Grade)
+{
+    public static Citation Of(FindingEvidence e, EvidenceGrade grade) =>
+        new("document", e.DocRef, e.Location, e.Quote, e.CitationValid, grade);
+}
+
 public sealed record FindingBasis(
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("code")] string Code,
@@ -67,6 +80,8 @@ public sealed record Finding
     [JsonPropertyName("level")] public FindingLevel Level { get; init; } = FindingLevel.Minor;
     [JsonPropertyName("evidence")] public required FindingEvidence Evidence { get; init; }
     [JsonPropertyName("secondEvidence")] public FindingEvidence? SecondEvidence { get; init; }
+    /// <summary>Bắt buộc theo result.schema.json#ResultDocument (findings[].citations): evidence và secondEvidence.</summary>
+    [JsonPropertyName("citations")] public required IReadOnlyList<Citation> Citations { get; init; }
     [JsonPropertyName("docSection")] public string? DocSection { get; init; }
     [JsonPropertyName("action")] public string? Action { get; init; }
     [JsonPropertyName("reason")] public string? Reason { get; init; }

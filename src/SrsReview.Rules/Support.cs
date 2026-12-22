@@ -33,13 +33,16 @@ internal static class Ev
         Evidence? second = null)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{code}|{title}|{where.Location}"));
+        var first = new FindingEvidence(where.Location, Masker.Mask(where.Quote), where.CitationValid, where.DocRef);
+        var other = second is null ? null : new FindingEvidence(second.Location, Masker.Mask(second.Quote), second.CitationValid, second.DocRef);
         return new Finding
         {
             Fingerprint = $"{code}-{Convert.ToHexString(hash)[..12].ToLowerInvariant()}",
             Title = ResultAssembler.Clip(title, 300),
             Level = level,
-            Evidence = new FindingEvidence(where.Location, Masker.Mask(where.Quote), where.CitationValid, where.DocRef),
-            SecondEvidence = second is null ? null : new FindingEvidence(second.Location, Masker.Mask(second.Quote), second.CitationValid, second.DocRef),
+            Evidence = first,
+            SecondEvidence = other,
+            Citations = other is null ? [Citation.Of(first, grade)] : [Citation.Of(first, grade), Citation.Of(other, grade)],
             ItemCode = code,
             DeviationType = deviation,
             FixLocation = fix,
