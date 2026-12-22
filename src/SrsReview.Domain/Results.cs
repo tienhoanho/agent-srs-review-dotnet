@@ -77,7 +77,8 @@ public sealed record Finding
     [JsonPropertyName("deviationType")] public DeviationType? DeviationType { get; init; }
     [JsonPropertyName("basis")] public FindingBasis? Basis { get; init; }
     [JsonPropertyName("evidenceGrade")] public EvidenceGrade? EvidenceGrade { get; init; }
-    [JsonPropertyName("matchStatus")] public MatchStatus? MatchStatus { get; init; }
+    /// <summary>Bắt buộc theo result.schema.json#ResultDocument (findings[].matchStatus).</summary>
+    [JsonPropertyName("matchStatus")] public required MatchStatus MatchStatus { get; init; }
     [JsonPropertyName("pairedBy")] public PairedBy? PairedBy { get; init; }
     [JsonPropertyName("fixLocation")] public FixLocation? FixLocation { get; init; }
 }

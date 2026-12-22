@@ -43,6 +43,11 @@ internal static class Ev
             ItemCode = code,
             DeviationType = deviation,
             FixLocation = fix,
+            // Luật chấm một tài liệu: phát hiện là chỗ không khớp tiêu chí/biểu mẫu; lệch giá trị giữa
+            // các nguồn là xung đột. Luật ghép cặp (SRS-D03) tự ghi đè matched_pending khi cần.
+            MatchStatus = deviation is DeviationType.ValueMismatch or DeviationType.VersionMismatch
+                ? MatchStatus.Conflict : MatchStatus.NotMatched,
+            PairedBy = PairedBy.Rule,
             Action = action,
             Confidence = ResultAssembler.ConfidenceOf(Verdict.Fail, grade),
             EvidenceGrade = grade,

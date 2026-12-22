@@ -80,6 +80,11 @@ public class PipelineTests
                     $"{item.GetProperty("criterionCode").GetString()} needs_human thiếu needsHumanDetail: vi phạm result.schema.json#ResultDocument");
             }
         }
+        foreach (var f in result.RootElement.GetProperty("findings").EnumerateArray())
+        {
+            Assert.True(f.TryGetProperty("matchStatus", out var m) && m.GetString()!.Length > 0,
+                $"{f.GetProperty("fingerprint").GetString()} thiếu matchStatus: vi phạm result.schema.json#ResultDocument");
+        }
     }
 
     [Fact]
