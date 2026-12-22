@@ -86,6 +86,10 @@ public class PipelineTests
                 $"{f.GetProperty("fingerprint").GetString()} thiếu matchStatus: vi phạm result.schema.json#ResultDocument");
             Assert.True(f.TryGetProperty("citations", out var c) && c.GetArrayLength() > 0,
                 $"{f.GetProperty("fingerprint").GetString()} thiếu citations: vi phạm result.schema.json#ResultDocument");
+            if (f.TryGetProperty("deviationType", out var d))
+            {
+                Assert.Contains(d.GetString(), new[] { "missing_document", "wrong_function", "wrong_rule", "not_found_in_scanned_code", "value_mismatch" });
+            }
         }
     }
 

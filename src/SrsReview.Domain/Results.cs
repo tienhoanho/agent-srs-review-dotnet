@@ -89,7 +89,19 @@ public sealed record Finding
     [JsonPropertyName("itemCode")] public string? ItemCode { get; init; }
     [JsonPropertyName("direction")] public Direction? Direction { get; init; }
     [JsonPropertyName("conclusion")] public Verdict? Conclusion { get; init; }
-    [JsonPropertyName("deviationType")] public DeviationType? DeviationType { get; init; }
+    /// <summary>Phân loại lệch nội bộ của luật; ra JSON qua <see cref="ContractDeviationType"/>.</summary>
+    [JsonIgnore] public DeviationType? DeviationType { get; init; }
+
+    /// <summary>findings[].deviationType theo enum của result.schema.json (missing_document, wrong_function,
+    /// wrong_rule, not_found_in_scanned_code, value_mismatch…). Loại nội bộ không có trong hợp đồng thì bỏ
+    /// trống (trường không bắt buộc), lý do lệch vẫn nằm ở title/reason.</summary>
+    [JsonPropertyName("deviationType")]
+    public string? ContractDeviationType => DeviationType switch
+    {
+        Domain.DeviationType.MissingDocument or Domain.DeviationType.MissingInLaterDocument => "missing_document",
+        Domain.DeviationType.ValueMismatch or Domain.DeviationType.VersionMismatch => "value_mismatch",
+        _ => null,
+    };
     [JsonPropertyName("basis")] public FindingBasis? Basis { get; init; }
     [JsonPropertyName("evidenceGrade")] public EvidenceGrade? EvidenceGrade { get; init; }
     /// <summary>Bắt buộc theo result.schema.json#ResultDocument (findings[].matchStatus).</summary>
