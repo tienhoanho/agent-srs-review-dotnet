@@ -25,6 +25,35 @@ public static class Telemetry
 
     /// <summary>Ghi prompt (đã che) và câu trả lời AI vào span (mlflow.spanInputs/Outputs). Mặc định tắt: tài liệu SRS đi theo trace.</summary>
     public static bool RecordPrompts { get; set; }
+
+    /// <summary>
+    /// Span criterion.*: luôn ghi kết luận và lý do của luật (mlflow.spanOutputs) để xem trên MLflow;
+    /// trích dẫn tài liệu và đoạn gửi AI chỉ ghi khi <see cref="RecordPrompts"/>.
+    /// </summary>
+    public static void TagRule(Activity a, CriterionDefinition def, RuleOutcome o)
+    {
+        var verdict = o.Verdict?.ToString() ?? "ask_ai";
+        a.SetTag("mlflow.spanType", "TOOL");
+        a.SetTag("criterion.code", def.Code);
+        a.SetTag("criterion.group", def.Group.ToString());
+        a.SetTag("rule.reason", ResultAssembler.Clip(o.Reason, 1000));
+        a.SetTag("mlflow.spanInputs", JsonSerializer.Serialize(new { code = def.Code, title = def.Title, group = def.Group.ToString() }));
+        a.SetTag("mlflow.spanOutputs", JsonSerializer.Serialize(new
+        {
+            verdict,
+            reason = o.Reason,
+            grade = o.Grade?.ToString(),
+            findings = o.Findings.Count,
+            evidence = RecordPrompts ? o.Evidence.Take(5).Select(e => new { e.Location, quote = ResultAssembler.Clip(e.Quote, 400) }) : null,
+            aiFocus = RecordPrompts && o.AiFocus is { } f ? ResultAssembler.Clip(f, 2000) : null,
+        }, TraceJson));
+    }
+
+    private static readonly JsonSerializerOptions TraceJson = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
 }
 
 /// <summary>
@@ -106,6 +135,10 @@ public sealed class ReviewSrs(
             using var a = Telemetry.Source.StartActivity($"criterion.{def.Code}");
             outcomes[def.Code] = Evaluate(def, context);
             a?.SetTag("verdict", outcomes[def.Code].Verdict?.ToString() ?? "ask_ai");
+            if (a is not null)
+            {
+                Telemetry.TagRule(a, def, outcomes[def.Code]);
+            }
             progress.Report("scoring_progress", $"Luật {def.Code}", ++n, set.Items.Count);
         }
 

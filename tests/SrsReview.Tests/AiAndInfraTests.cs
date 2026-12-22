@@ -111,4 +111,35 @@ public class AiAndInfraTests
         Assert.Null(off.GetTagItem("mlflow.spanOutputs"));
         Assert.Equal(11L, off.GetTagItem("gen_ai.usage.input_tokens"));
     }
+
+    [Fact]
+    public void Criterion_span_has_rule_reason_and_hides_quotes_unless_enabled()
+    {
+        var def = Fixtures.Criteria["SRS-C01"];
+        var o = RuleOutcome.Fail("Phát biểu bài toán quá ngắn", [new Evidence("Mục 1", "trích dẫn bí mật", true)]);
+
+        System.Diagnostics.Activity Tag(bool record)
+        {
+            Telemetry.RecordPrompts = record;
+            try
+            {
+                var a = new System.Diagnostics.Activity("criterion.SRS-C01");
+                Telemetry.TagRule(a, def, o);
+                return a;
+            }
+            finally
+            {
+                Telemetry.RecordPrompts = false;
+            }
+        }
+
+        var off = Tag(false);
+        Assert.Equal("Phát biểu bài toán quá ngắn", off.GetTagItem("rule.reason"));
+        var outputs = (string)off.GetTagItem("mlflow.spanOutputs")!;
+        Assert.Contains("Phát biểu bài toán quá ngắn", outputs);
+        Assert.DoesNotContain("trích dẫn bí mật", outputs);
+        Assert.Equal("Fail", JsonDocument.Parse(outputs).RootElement.GetProperty("verdict").GetString());
+
+        Assert.Contains("trích dẫn bí mật", (string)Tag(true).GetTagItem("mlflow.spanOutputs")!);
+    }
 }
