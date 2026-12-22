@@ -29,7 +29,9 @@ agent:
     maxInputChars: 0
     maxParallel: 4
     effort: high
-  otlpEndpoint: ""        # OTEL_EXPORTER_OTLP_ENDPOINT, vd http://mlflow:5000 hoặc collector; rỗng = tắt trace
+  otlpEndpoint: ""        # OTEL_EXPORTER_OTLP_ENDPOINT (gốc URL, exporter tự thêm /v1/traces), vd http://mlflow.mlflow.svc.cluster.local:5000; rỗng = tắt trace
+  otlpProtocol: http/protobuf   # MLflow chỉ nhận http/protobuf; collector gRPC thì đặt grpc
+  mlflowExperimentId: ""  # gửi header x-mlflow-experiment-id (bắt buộc khi đẩy thẳng vào MLflow)
   extraEnv: []            # [{name: X, value: Y}]
 
 # Bí mật: X-API-Key nền tảng dùng để gọi /a2a, và khoá RSA ≥ 3072 bit để mở phong bì khoá AI (card direct).

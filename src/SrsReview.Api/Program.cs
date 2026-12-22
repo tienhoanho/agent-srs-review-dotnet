@@ -75,7 +75,10 @@ if (Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT") is { Lengt
 {
     builder.Services.AddOpenTelemetry()
         .ConfigureResource(r => r.AddService(card.Code, serviceVersion: card.Version))
-        .WithTracing(t => t.AddSource(Telemetry.Source.Name).AddAspNetCoreInstrumentation().AddHttpClientInstrumentation(o =>
+        .WithTracing(t => t.AddSource(Telemetry.Source.Name)
+            // probe gọi /health liên tục: bỏ để không đổ trace rác vào MLflow
+            .AddAspNetCoreInstrumentation(o => o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health"))
+            .AddHttpClientInstrumentation(o =>
         {
             // không ghi URL ký sẵn (chứa chữ ký) vào span
             o.EnrichWithHttpRequestMessage = (activity, _) => activity.SetTag("url.full", null);

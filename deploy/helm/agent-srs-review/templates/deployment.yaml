@@ -65,6 +65,10 @@ spec:
             {{- end }}
             {{- with .Values.agent.otlpEndpoint }}
             - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ . | quote }}}
+            - {name: OTEL_EXPORTER_OTLP_PROTOCOL, value: {{ $.Values.agent.otlpProtocol | default "http/protobuf" | quote }}}
+            {{- with $.Values.agent.mlflowExperimentId }}
+            - {name: OTEL_EXPORTER_OTLP_HEADERS, value: {{ printf "x-mlflow-experiment-id=%v" . | quote }}}
+            {{- end }}
             {{- end }}
             {{- if include "srs.hasKey" . }}
             - {name: AGENT_LLM_PRIVATE_KEY_FILE, value: /var/run/secrets/agent/agent-llm-key.pem}
