@@ -31,6 +31,7 @@ agent:
     effort: high
   otlpEndpoint: ""        # OTEL_EXPORTER_OTLP_ENDPOINT (gốc URL, exporter tự thêm /v1/traces), vd http://mlflow.mlflow.svc.cluster.local:5000; rỗng = tắt trace
   otlpProtocol: http/protobuf   # MLflow chỉ nhận http/protobuf; collector gRPC thì đặt grpc
+  tracePrompts: false     # true = ghi prompt (đã che) và câu trả lời AI vào trace; nội dung SRS sẽ nằm trong MLflow
   mlflowExperimentId: ""  # gửi header x-mlflow-experiment-id (bắt buộc khi đẩy thẳng vào MLflow)
   extraEnv: []            # [{name: X, value: Y}]
 

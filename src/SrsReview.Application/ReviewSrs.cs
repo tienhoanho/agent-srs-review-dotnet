@@ -22,6 +22,9 @@ public static class Inputs
 public static class Telemetry
 {
     public static readonly ActivitySource Source = new("SrsReview");
+
+    /// <summary>Ghi prompt (đã che) và câu trả lời AI vào span (mlflow.spanInputs/Outputs). Mặc định tắt: tài liệu SRS đi theo trace.</summary>
+    public static bool RecordPrompts { get; set; }
 }
 
 /// <summary>

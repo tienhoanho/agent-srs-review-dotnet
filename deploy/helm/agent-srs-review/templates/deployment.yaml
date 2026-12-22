@@ -66,6 +66,9 @@ spec:
             {{- with .Values.agent.otlpEndpoint }}
             - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ . | quote }}}
             - {name: OTEL_EXPORTER_OTLP_PROTOCOL, value: {{ $.Values.agent.otlpProtocol | default "http/protobuf" | quote }}}
+            {{- if $.Values.agent.tracePrompts }}
+            - {name: TRACE_PROMPTS, value: "1"}
+            {{- end }}
             {{- with $.Values.agent.mlflowExperimentId }}
             - {name: OTEL_EXPORTER_OTLP_HEADERS, value: {{ printf "x-mlflow-experiment-id=%v" . | quote }}}
             {{- end }}

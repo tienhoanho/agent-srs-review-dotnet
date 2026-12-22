@@ -73,6 +73,7 @@ builder.Services.AddOpenApi(o => o.AddDocumentTransformer((doc, _, _) =>
 }));
 if (Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT") is { Length: > 0 })
 {
+    Telemetry.RecordPrompts = env("TRACE_PROMPTS", "") == "1";
     builder.Services.AddOpenTelemetry()
         .ConfigureResource(r => r.AddService(card.Code, serviceVersion: card.Version))
         .WithTracing(t => t.AddSource(Telemetry.Source.Name)
