@@ -13,7 +13,8 @@ namespace SrsReview.Infrastructure;
 /// </summary>
 public sealed partial class ClaudeCliLlm(string exe, string model, string token, string providerType, TimeSpan timeout) : ILlm
 {
-    private static readonly string[] PassEnv = ["PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "CLAUDE_CONFIG_DIR"];
+    // USER/LOGNAME: trên macOS CLI đọc đăng nhập từ Keychain theo tên người dùng; thiếu thì báo "Not logged in"
+    private static readonly string[] PassEnv = ["PATH", "HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "TMPDIR", "CLAUDE_CONFIG_DIR"];
 
     public string Model => model;
     public string Via => "direct";
