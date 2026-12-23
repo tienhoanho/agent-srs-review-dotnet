@@ -4,7 +4,7 @@ Mặc định chỉ lấy bộ đã có confirmed_by, và trong đó chỉ lấy
 so với nó chỉ đo được độ giống AI cũ, không phải độ đúng. --include-unconfirmed xuất cả nhãn đó ra file riêng để chạy thử.
 Nhãn "Cần người kiểm tra" bị bỏ qua vì không phải đáp án.
 
-Chạy:  cd eval && uv run python build_gold.py <thư mục golden> [--include-unconfirmed]
+Chạy:  cd eval && uv run python build_gold.py [thư mục golden, mặc định data/golden] [--include-unconfirmed]
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def build(folder: Path, include_unconfirmed: bool) -> tuple[dict | None, str]:
         else:
             labels[v["rule_id"]] = VERDICTS[v["verdict"]]  # nhãn lạ thì báo lỗi, không đoán
     files = {k.lower(): p for k, p in manifest["documents"].items()}
-    missing = [p for p in files.values() if not Path(p).is_file()]
+    missing = [p for p in files.values() if not (Path(__file__).parent / p).is_file()]  # tương đối: tính từ eval/, như run_eval.py
     if missing:
         raise SystemExit(f"{folder.name}: không thấy tài liệu {missing}")
     note = f"{len(labels)} nhãn, bỏ {undecided} dòng '{UNDECIDED}', {seed} dòng chưa rà"
@@ -41,7 +41,7 @@ def build(folder: Path, include_unconfirmed: bool) -> tuple[dict | None, str]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("golden", type=Path)
+    ap.add_argument("golden", type=Path, nargs="?", default=Path(__file__).parent / "data" / "golden")
     ap.add_argument("--include-unconfirmed", action="store_true")
     a = ap.parse_args()
     folders = sorted(p.parent for p in a.golden.glob("*/expected.json"))
