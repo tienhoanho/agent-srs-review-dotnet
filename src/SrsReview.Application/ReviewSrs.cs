@@ -113,9 +113,9 @@ public sealed class ReviewSrs(
         }
     }
 
-    /// <summary>Bước 1–7 không ghi khe: dùng cho /dev/review và eval.</summary>
+    /// <summary>Bước 1–7 không ghi khe: dùng cho /dev/review và eval. <paramref name="devLlm"/>: phiên LLM do /dev/review tự mở, thay cho phiên suy từ lệnh.</summary>
     public async Task<(ResultDocument Result, ReviewContext Context)> ReviewAsync(
-        RunCommand cmd, IProgressSink progress, Usage usage, CancellationToken ct)
+        RunCommand cmd, IProgressSink progress, Usage usage, CancellationToken ct, ILlm? devLlm = null)
     {
         progress.Report("read_started", "Đọc tài liệu SRS và tài liệu đối chiếu");
         var context = await LoadAsync(cmd, ct);
@@ -155,7 +155,7 @@ public sealed class ReviewSrs(
             .Where(d => d.Group == CriterionGroup.RuleAi && outcomes[d.Code].Verdict is null)
             .Select(d => new PendingAi(d, outcomes[d.Code]))
             .ToList();
-        var llm = llms.ForTask(cmd);
+        var llm = devLlm ?? llms.ForTask(cmd);
         if (llm is not null && pending.Count > 0)
         {
             progress.Report("scoring_progress", $"AI chấm {pending.Count} tiêu chí luật chưa kết luận");

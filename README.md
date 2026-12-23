@@ -29,7 +29,7 @@ báo cáo Markdown, đồ thị truy vết `truy-vet.graph.json` và checklist E
 dotnet build
 dotnet test                                   # 40 test; thêm SRS_SAMPLES_DIR=... để chạy hồi quy trên tài liệu thật
 AR_API_KEY=dev DEV_ENDPOINTS=1 dotnet run --project src/SrsReview.Api
-curl -F srs=@srs.docx -F urd=@urd.docx http://localhost:5000/dev/review   # chỉ chấm luật, trả result.json
+curl -F srs=@srs.docx -F urd=@urd.docx http://localhost:5000/dev/review   # chỉ chấm luật, trả result.json; thêm -F ai-model=... để gọi AI (cần DEV_REVIEW_AI=1)
 dotnet run --project src/SrsReview.ExtractCli -- srs.docx --headings      # xem cây mục đã tách
 ```
 
@@ -38,7 +38,8 @@ Khi `DEV_ENDPOINTS=1` (hoặc môi trường Development), hoặc `OPENAPI_ENDPO
 
 Biến môi trường: `AR_API_KEY`, `AGENT_PUBLIC_URL`, `AGENT_CARD_FILE`, `LLM_GATEWAY_URL`, `AGENT_LLM_PRIVATE_KEY_FILE`,
 `AGENT_LLM_KEY_ID`, `AI_TIMEOUT_S` (960), `AI_MAX_OUTPUT_TOKENS` (8192), `AI_MAX_INPUT_CHARS`, `AI_MAX_PARALLEL` (4),
-`AI_EFFORT` (high), `OTEL_EXPORTER_OTLP_ENDPOINT` (bật trace gửi MLflow / collector), `DEV_ENDPOINTS=1`.
+`AI_EFFORT` (high), `OTEL_EXPORTER_OTLP_ENDPOINT` (bật trace gửi MLflow / collector), `DEV_ENDPOINTS=1`,
+`DEV_REVIEW_AI=1` (cho `/dev/review` gọi AI bằng đăng nhập Claude CLI của máy chạy agent; endpoint không có khoá nên chỉ bật trên máy cá nhân).
 
 ## Cài lên Kubernetes (Helm)
 

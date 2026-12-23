@@ -13,6 +13,9 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\SrsReview.Tests\DocxBuilder.cs" Link="DocxBuilder.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\SrsReview.Api\SrsReview.Api.csproj" />
   </ItemGroup>
 </Project>
