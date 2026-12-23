@@ -69,4 +69,4 @@ capabilities:
           criteriaSets: [{setId: srs-checklist, kind: checklist, bundled: false}]
           ai: {askGranularity: criterion, needsTools: false}
           capabilities: {repoRead: false, rescore: false, publishChecklist: true, selfCheck: true, quotaResume: false}
-          eval: {config: "eval/ (MLflow): bộ gold IOC, SmartCA"}
+          eval: {config: "eval/ (MLflow): chưa có bộ gold được chuyên gia xác nhận"}
