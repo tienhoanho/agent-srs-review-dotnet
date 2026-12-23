@@ -56,6 +56,12 @@ public sealed class ReportRenderer : IReportRenderer
                 sb.AppendLine();
                 foreach (var e in i.Evidence.Take(5))
                 {
+                    if (ResultAssembler.IsReasonOnly(i, e))
+                    {
+                        sb.AppendLine($"- {Escape(e.Location)}: nhận xét của agent, không phải trích dẫn");
+                        continue;
+                    }
+
                     sb.AppendLine($"- {Escape(e.Location)}: \"{Escape(ResultAssembler.Clip(e.Quote, 300))}\"{(e.CitationValid ? "" : " (trích dẫn không khớp tài liệu)")}");
                 }
 

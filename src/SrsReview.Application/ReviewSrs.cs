@@ -335,8 +335,14 @@ public static class ResultAssembler
     /// tổng quát từ chính lý do kết luận, đánh dấu citationValid=false vì không phải trích nguyên văn.</summary>
     public static ItemResult EnsureEvidence(ItemResult item) => item.Evidence.Count > 0 ? item : item with
     {
-        Evidence = [new Evidence("Toàn tài liệu", Clip(item.Reason, 500), false, Inputs.Srs)],
+        Evidence = [new Evidence(WholeDocument, Clip(item.Reason, 500), false, Inputs.Srs)],
     };
+
+    private const string WholeDocument = "Toàn tài liệu";
+
+    /// <summary>Căn cứ do <see cref="EnsureEvidence"/> điền từ lý do, không phải trích dẫn sai. eval/run_eval.py nhận diện cùng cách.</summary>
+    public static bool IsReasonOnly(ItemResult item, Evidence e) =>
+        !e.CitationValid && e.Location == WholeDocument && e.Quote == Clip(item.Reason, 500);
 
     /// <summary>Hợp đồng A2A: verdict = needs_human phải kèm needsHumanDetail (câu hỏi cho người duyệt).
     /// Luật và AI chỉ trả lý do, nên dựng câu hỏi từ tên tiêu chí, trích dẫn và lý do.</summary>

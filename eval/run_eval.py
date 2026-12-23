@@ -26,6 +26,7 @@ os.environ.setdefault("MLFLOW_GENAI_EVAL_MAX_WORKERS", "4")
 import httpx
 import mlflow
 import pandas as pd
+from mlflow.entities import Feedback
 from mlflow.genai.scorers import scorer
 
 
@@ -38,16 +39,32 @@ def review(agent: str, files: dict[str, str], root: Path, ai_model: str = "") ->
     return r.json()
 
 
+def citations(item: dict) -> bool | None:
+    """Trích dẫn thật có khớp tài liệu không; None khi không có trích dẫn nào.
+
+    Tiêu chí không có đoạn để trích thì agent điền chính câu lý do vào evidence (ResultAssembler.EnsureEvidence, vì hợp đồng
+    không cho rỗng): đó là nhận xét, không phải trích dẫn sai. Agent luôn ghi trích dẫn của luật là hợp lệ mà không đối chiếu,
+    nên chỉ số này chỉ có ý nghĩa với dòng source = ai.
+    """
+    reason = item.get("reason") or ""
+    note = reason if len(reason) <= 500 else reason[:499] + "…"
+    quotes = [e for e in item.get("evidence") or []
+              if e.get("citationValid") or e.get("location") != "Toàn tài liệu" or e.get("quote") != note]
+    return all(e.get("citationValid", False) for e in quotes) if quotes else None
+
+
 def score(rows: list[dict]) -> dict[str, float]:
     df = pd.DataFrame(rows)
     decided = df[df.predicted.isin(["pass", "fail", "na"])]
     gold_fail = df[df.gold == "fail"]
+    cited = df[df.citations_valid.notna()]
     return {
         "accuracy_decided": float((decided.predicted == decided.gold).mean()) if len(decided) else 0.0,
         "fail_recall": float((gold_fail.predicted == "fail").mean()) if len(gold_fail) else 0.0,
         "false_fail_rate": float(((df.predicted == "fail") & (df.gold == "pass")).mean()),
         "needs_human_rate": float((df.predicted == "needs_human").mean()),
-        "citation_valid_rate": float(df.citations_valid.mean()),
+        "citation_valid_rate": float(cited.citations_valid.astype(bool).mean()) if len(cited) else 0.0,
+        "cited_rate": len(cited) / len(df),
     }
 
 
@@ -63,8 +80,10 @@ def da_chot(outputs) -> bool:
 
 
 @scorer
-def trich_dan_hop_le(outputs) -> bool:
-    return outputs["citations_valid"]
+def trich_dan_hop_le(outputs) -> list[Feedback]:
+    """Bỏ trống ở dòng không có trích dẫn, để không kéo điểm xuống."""
+    ok = outputs["citations_valid"]
+    return [] if ok is None else [Feedback(name="trich_dan_hop_le", value=ok)]
 
 
 def eval_data(rows: list[dict]) -> pd.DataFrame:
@@ -100,11 +119,10 @@ def main() -> None:
             items = {i["criterionCode"]: i for i in result["items"]}
             for code, label in case["labels"].items():
                 item = items.get(code, {})
-                ev = item.get("evidence") or []
                 rows.append({"case": case["case"], "criterion": code, "gold": label,
                              "predicted": item.get("verdict", "missing"), "confidence": item.get("confidence", 0),
                              "source": item.get("source", ""),
-                             "citations_valid": all(e.get("citationValid", False) for e in ev) if ev else True})
+                             "citations_valid": citations(item)})
         metrics = {**score(rows), "ai_calls": calls, "ai_failed_calls": failed}
         mlflow.log_metrics(metrics)
         res = mlflow.genai.evaluate(data=eval_data(rows), scorers=[khop_nhan, da_chot, trich_dan_hop_le])
