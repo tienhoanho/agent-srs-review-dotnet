@@ -80,7 +80,16 @@ podAnnotations: {}
 podLabels: {}
 nodeSelector: {}
 tolerations: []
-affinity: {}
+# Chỉ chạy trên worker-08 … worker-15. worker-13 … 15 có taint workload.vnpt.vn/elasticsearch=true:NoSchedule:
+# pod chỉ lên được các node đó khi khai thêm tolerations.
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [worker-08, worker-09, worker-10, worker-11, worker-12, worker-13, worker-14, worker-15]
 terminationGracePeriodSeconds: 60
 
 serviceAccount:
