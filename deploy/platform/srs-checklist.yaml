@@ -1,0 +1,172 @@
+# Bộ tiêu chí nạp lên nền tảng Agent-Review (Kết nối agent → Tệp bộ tiêu chí) để trang kết quả hiện tên tiêu chí.
+# Sinh từ config/criteria-srs.yaml; sửa ở đó rồi sinh lại.
+schema_version: 1
+set_id: srs-checklist
+criteria_set_version: '1.0'
+kind: checklist
+title: Checklist thẩm định SRS
+criteria:
+- id: SRS-A01
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Sử dụng đúng biểu mẫu hiện hành của công ty cho loại tài liệu (URD/SRS/PRD); không dùng mẫu cũ hoặc mẫu của loại tài liệu khác.
+  level: Chính
+- id: SRS-A02
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: 'Trang bìa đủ thông tin: tên hệ thống/sản phẩm, tên tài liệu, phân hệ (nếu có), Mã số, Phiên bản, Ngày hiệu lực.'
+  level: Chính
+- id: SRS-A03
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Mã số tài liệu đặt đúng quy tắc, không để trống, thống nhất giữa các tài liệu trong bộ.
+  level: Chính
+- id: SRS-A04
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: 'Phiên bản thống nhất giữa trang bìa, dòng cuối Lịch sử thay đổi và tên file; phiên bản tài liệu tương ứng phiên bản phần mềm theo quy tắc cập nhật tại mục 1.3.5 QĐ 1096 (thay đổi phiên bản vá (z): URD giữ nguyên phiên bản, SRS cập nhật theo phiên bản phần mềm).'
+  level: Chính
+- id: SRS-A05
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Bảng ký đủ 4 vai trò Soạn thảo, Xem xét, Thẩm định, Phê chuẩn; đủ họ tên, chức danh, ngày.
+  level: Chính
+- id: SRS-A06
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: 'Phân tách vai trò: người soạn thảo không đồng thời là người xem xét; người thẩm định khác người phê chuẩn; chức danh của cùng một người thống nhất giữa các tài liệu. Thẩm quyền phê duyệt theo QĐ 1096 mục 1.3.5.a: cấp dự án là PdM, cấp Công ty là Ban CLSP.'
+  level: Chính
+- id: SRS-A07
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: 'Ngày tháng hợp lý: Soạn thảo ≤ Xem xét ≤ Thẩm định ≤ Phê chuẩn ≤ Ngày hiệu lực; đúng định dạng dd/mm/yyyy; khi nâng phiên bản, bảng ký được cập nhật theo phiên bản mới.'
+  level: Chính
+- id: SRS-A08
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: 'Lịch sử thay đổi ghi đủ các phiên bản: phiên bản, người thực hiện, người xem xét/phê duyệt, ngày hiệu lực, nội dung thay đổi cụ thể (không ghi chung chung như "Cập nhật phiên bản"); phiên bản đầu ghi "Khởi tạo".'
+  level: Chính
+- id: SRS-A09
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Mục lục, mục lục hình, mục lục bảng đã được cập nhật, khớp tiêu đề và số trang trong thân tài liệu.
+  level: Phụ
+- id: SRS-A10
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Đánh số chương mục liên tục, đúng cấp, không trùng, không nhảy số; tên mục phản ánh đúng nội dung; không có tiêu đề lặp lại.
+  level: Phụ
+- id: SRS-A11
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Hình vẽ, bảng biểu có số thứ tự liên tục, không trùng, tên hình đúng nội dung; hình ảnh rõ nét, đọc được.
+  level: Phụ
+- id: SRS-A12
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Đã xóa toàn bộ nội dung hướng dẫn của biểu mẫu (trong [ ], < >, chữ nghiêng hướng dẫn), nhãn phiên bản nội bộ (vd [v4.3]), dòng trống thừa trong bảng.
+  level: Phụ
+- id: SRS-A13
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Không còn nội dung sao chép từ sản phẩm hoặc tài liệu khác chưa được chỉnh sửa (tên sản phẩm, nghiệp vụ, công nghệ, số liệu không thuộc sản phẩm này).
+  level: Chính
+- id: SRS-A14
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Chính tả, thuật ngữ, viết tắt nhất quán; không có lỗi do thay thế hàng loạt (số liệu bất thường, mã bị biến dạng).
+  level: Phụ
+- id: SRS-A15
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: 'Mục Tài liệu liên quan liệt kê đủ tài liệu căn cứ: văn bản pháp lý, tài liệu chiến lược sản phẩm, URD/SRS liên quan; có tên, số hiệu/phiên bản, tên file.'
+  level: Chính
+- id: SRS-A16
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Bảng thuật ngữ và viết tắt có đủ các thuật ngữ được dùng trong tài liệu, không chứa thuật ngữ không dùng; định nghĩa thống nhất giữa các tài liệu.
+  level: Phụ
+- id: SRS-A17
+  group: A. Kiểm soát tài liệu và hình thức (áp dụng chung)
+  text: Văn bản pháp lý, tiêu chuẩn, quy định được viện dẫn còn hiệu lực; trích dẫn đúng số hiệu, ngày ban hành, tên văn bản.
+  level: Chính
+- id: SRS-B01
+  group: B. Tổng quan
+  text: Mục đích, phạm vi nêu rõ phân hệ được đặc tả; tài liệu là cơ sở cho thiết kế và xây dựng kịch bản kiểm thử.
+  level: Phụ
+- id: SRS-B02
+  group: B. Tổng quan
+  text: Mục Tài liệu liên quan dẫn chiếu URD tương ứng (tên, phiên bản).
+  level: Chính
+- id: SRS-C01
+  group: C. Tổng quan hệ thống
+  text: Phát biểu bài toán cụ thể với sản phẩm.
+  level: Phụ
+- id: SRS-C02
+  group: C. Tổng quan hệ thống
+  text: Mục tiêu và phạm vi hệ thống thống nhất với Mục tiêu hệ thống trong URD (mã, nội dung).
+  level: Chính
+- id: SRS-C03
+  group: C. Tổng quan hệ thống
+  text: Có mô hình phân rã chức năng.
+  level: Chính
+- id: SRS-C04
+  group: C. Tổng quan hệ thống
+  text: Mô hình phần mềm chọn đúng loại áp dụng (Web, Mobile, Desktop, Client/Server) và số lớp ứng dụng; chỉ đánh dấu bắt buộc với loại thực sự áp dụng.
+  level: Phụ
+- id: SRS-C05
+  group: C. Tổng quan hệ thống
+  text: Mô hình công nghệ (giao diện, xử lý, lưu trữ, bảo mật) phù hợp kiến trúc thực tế, thống nhất với ràng buộc thiết kế và tài liệu PRD.
+  level: Chính
+- id: SRS-C06
+  group: C. Tổng quan hệ thống
+  text: Có mô hình kết nối, tích hợp với hệ thống bên ngoài (nếu có).
+  level: Phụ
+- id: SRS-D01
+  group: D. Đặc tả yêu cầu chức năng
+  text: 'Mỗi chức năng có Mô tả tóm tắt: đối tượng sử dụng, mục đích, dữ liệu đầu vào, kết quả đầu ra.'
+  level: Chính
+- id: SRS-D02
+  group: D. Đặc tả yêu cầu chức năng
+  text: Mỗi chức năng có bảng "Các yêu cầu đáp ứng" truy vết Mã UC ↔ Mã yêu cầu URD.
+  level: Chính
+- id: SRS-D03
+  group: D. Đặc tả yêu cầu chức năng
+  text: 100% yêu cầu trong URD được đặc tả trong SRS; không có UC trong SRS mà không có yêu cầu URD tương ứng.
+  level: Chính
+- id: SRS-D04
+  group: D. Đặc tả yêu cầu chức năng
+  text: 'Có yêu cầu giao diện: sơ đồ luồng màn hình và hình ảnh/mockup giao diện cho từng thao tác.'
+  level: Chính
+- id: SRS-D05
+  group: D. Đặc tả yêu cầu chức năng
+  text: Mỗi thao tác có các tình huống sử dụng gồm luồng chính và luồng thay thế/lỗi (không thành công, hủy, dữ liệu không hợp lệ, không có quyền).
+  level: Chính
+- id: SRS-D06
+  group: D. Đặc tả yêu cầu chức năng
+  text: Bảng tình huống sử dụng có đủ cột Tác nhân, Hành động, Thông tin đầu vào, Thông tin đầu ra; hành động mô tả từng bước tương tác người dùng – hệ thống.
+  level: Chính
+- id: SRS-D07
+  group: D. Đặc tả yêu cầu chức năng
+  text: Đặc tả chi tiết quy tắc nghiệp vụ, kiểm tra dữ liệu, thông báo, phân quyền dữ liệu đủ để xây dựng thiết kế và kịch bản kiểm thử.
+  level: Chính
+- id: SRS-D08
+  group: D. Đặc tả yêu cầu chức năng
+  text: Không có chức năng chỉ có tiêu đề hoặc mô tả sơ sài.
+  level: Chính
+- id: SRS-D09
+  group: D. Đặc tả yêu cầu chức năng
+  text: Tên chức năng và tác nhân thống nhất với URD.
+  level: Phụ
+- id: SRS-D10
+  group: D. Đặc tả yêu cầu chức năng
+  text: Đánh dấu rõ chức năng Thêm mới / Sửa đổi / Giữ nguyên / Loại bỏ so với phiên bản trước.
+  level: Chính
+- id: SRS-D11
+  group: D. Đặc tả yêu cầu chức năng
+  text: 'SRS được cập nhật đúng quy tắc theo mức thay đổi phiên bản: cập nhật khi yêu cầu thay đổi không tương thích (x), có tính năng mới, cải tiến logic (y), sửa bug trong yêu cầu (z).'
+  level: Chính
+- id: SRS-E01
+  group: E. Yêu cầu phi chức năng
+  text: Mỗi yêu cầu phi chức năng của URD được chi tiết hóa ở cột Đặc tả (không chép lại nguyên văn hoặc chỉ ghi lại mã).
+  level: Chính
+- id: SRS-E02
+  group: E. Yêu cầu phi chức năng
+  text: Mã yêu cầu phi chức năng liên tục, không trùng, truy vết được về URD.
+  level: Phụ
+- id: SRS-E03
+  group: E. Yêu cầu phi chức năng
+  text: Thông số định lượng khớp với URD (được chi tiết hơn nhưng không mâu thuẫn).
+  level: Chính
+- id: SRS-F01
+  group: F. Điều kiện nghiệm thu và phụ lục
+  text: Có điều kiện nghiệm thu, nhất quán với URD, có ngưỡng đo được.
+  level: Chính
+- id: SRS-F02
+  group: F. Điều kiện nghiệm thu và phụ lục
+  text: Phụ lục (nếu có) đúng nội dung, không để trống tiêu đề.
+  level: Phụ

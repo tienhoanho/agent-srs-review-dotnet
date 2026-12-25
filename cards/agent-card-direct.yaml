@@ -1,7 +1,7 @@
 # Card agent tự gọi LLM bằng khoá API nền tảng giao trong phong bì (cần AGENT_LLM_PRIVATE_KEY_FILE).
 name: Thẩm định SRS (gọi AI trực tiếp)
 description: Thẩm định SRS theo 41 tiêu chí checklist; agent tự gọi Anthropic API / Claude CLI bằng khoá của kết nối AI.
-version: 0.1.1
+version: 0.1.2
 supportedInterfaces:
   - {url: "", protocolBinding: JSONRPC}        # điền lúc chạy: ${AGENT_PUBLIC_URL}/a2a
 securitySchemes:
@@ -27,7 +27,7 @@ capabilities:
             providerTypes: [anthropic_api, claude_cli]
             needs: [apiKey, model, baseUrl]
             credentialEncryption: {alg: RSA-OAEP-256+A256GCM}   # keyId + publicKeyJwk điền lúc chạy
-        agentVersion: 0.1.1
+        agentVersion: 0.1.2
         operations:
           - name: score
             outputSlots:
@@ -43,7 +43,7 @@ capabilities:
         declaration:
           declarationSchemaVersion: 1
           agentCode: agent-srs-review
-          agentVersion: 0.1.1
+          agentVersion: 0.1.2
           displayName: Thẩm định SRS (gọi AI trực tiếp v2)
           integration:
             mode: dynamic
