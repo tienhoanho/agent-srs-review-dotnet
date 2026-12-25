@@ -5,5 +5,5 @@ Agent thẩm định SRS đã cài: {{ include "srs.fullname" . }} (card {{ .Val
   JSON-RPC:  {{ include "srs.publicUrl" . }}/a2a   (header X-API-Key = khoá trong Secret {{ include "srs.secretName" . }}, khoá ar-api-key)
 
 Kiểm tra nhanh:
-  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "srs.fullname" . }} 8080:{{ .Values.service.port }}
-  curl http://localhost:8080/health
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "srs.fullname" . }} 5080:{{ .Values.service.port }}
+  curl http://localhost:5080/health

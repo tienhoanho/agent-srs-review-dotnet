@@ -52,4 +52,19 @@ public class ReviewFixTests
         var result = new ResultDocument { JobId = "J", CommandId = "C", Mode = "review", Items = [], Usage = new Usage().ToDocument() };
         Assert.NotEmpty(new ReportRenderer().ChecklistXlsx(c, result, [1, 2, 3]));
     }
+
+    [Fact]
+    public void Report_tells_agent_remark_apart_from_wrong_quote()
+    {
+        var c = Fixtures.Context(Fixtures.Parse(new DocxBuilder().Front().Heading(1, "TỔNG QUAN")));
+        var remark = ResultAssembler.EnsureEvidence(ResultAssembler.FromRule(Fixtures.Criteria["SRS-D08"], RuleOutcome.Pass("15 chức năng đều đủ nội dung", []), c));
+        var wrong = remark with { CriterionCode = "SRS-C01", Evidence = [new Evidence("Mục I", "câu bịa", false, Inputs.Srs)] };
+        var result = new ResultDocument { JobId = "J", CommandId = "C", Mode = "review", Items = [remark, wrong], Usage = new Usage().ToDocument() };
+
+        var md = new ReportRenderer().Markdown(c, result);
+
+        Assert.Contains("- Toàn tài liệu: nhận xét của agent, không phải trích dẫn", md);
+        Assert.Contains("- Mục I: \"câu bịa\" (trích dẫn không khớp tài liệu)", md);
+        Assert.Equal(1, md.Split("(trích dẫn không khớp tài liệu)").Length - 1);
+    }
 }

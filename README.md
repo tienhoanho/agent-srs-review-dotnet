@@ -29,13 +29,17 @@ báo cáo Markdown, đồ thị truy vết `truy-vet.graph.json` và checklist E
 dotnet build
 dotnet test                                   # 40 test; thêm SRS_SAMPLES_DIR=... để chạy hồi quy trên tài liệu thật
 AR_API_KEY=dev DEV_ENDPOINTS=1 dotnet run --project src/SrsReview.Api
-curl -F srs=@srs.docx -F urd=@urd.docx http://localhost:5000/dev/review   # chỉ chấm luật, trả result.json
+curl -F srs=@srs.docx -F urd=@urd.docx http://localhost:5000/dev/review   # chỉ chấm luật, trả result.json; thêm -F ai-model=... để gọi AI (cần DEV_REVIEW_AI=1)
 dotnet run --project src/SrsReview.ExtractCli -- srs.docx --headings      # xem cây mục đã tách
 ```
 
+Khi `DEV_ENDPOINTS=1` (hoặc môi trường Development), hoặc `OPENAPI_ENDPOINTS=1` (chỉ mở tài liệu, không mở `/dev/review`; Helm: `agent.openApi=true`), tài liệu OpenAPI của toàn bộ API (REST + JSON-RPC `/a2a`) có tại
+`/openapi/v1.json`, xem bằng giao diện kiểu Swagger tại `/scalar/v1` (`http://localhost:5000/scalar/v1`).
+
 Biến môi trường: `AR_API_KEY`, `AGENT_PUBLIC_URL`, `AGENT_CARD_FILE`, `LLM_GATEWAY_URL`, `AGENT_LLM_PRIVATE_KEY_FILE`,
 `AGENT_LLM_KEY_ID`, `AI_TIMEOUT_S` (960), `AI_MAX_OUTPUT_TOKENS` (8192), `AI_MAX_INPUT_CHARS`, `AI_MAX_PARALLEL` (4),
-`AI_EFFORT` (high), `OTEL_EXPORTER_OTLP_ENDPOINT` (bật trace gửi MLflow / collector), `DEV_ENDPOINTS=1`.
+`AI_EFFORT` (high), `OTEL_EXPORTER_OTLP_ENDPOINT` (bật trace gửi MLflow / collector), `DEV_ENDPOINTS=1`,
+`DEV_REVIEW_AI=1` (cho `/dev/review` gọi AI bằng đăng nhập Claude CLI của máy chạy agent; endpoint không có khoá nên chỉ bật trên máy cá nhân).
 
 ## Cài lên Kubernetes (Helm)
 
@@ -61,6 +65,9 @@ helm upgrade --install srs-review deploy/helm/agent-srs-review \
 - Mở ra ngoài: `--set ingress.enabled=true --set ingress.host=srs.example.vn`. Ingress chỉ mở `/.well-known/agent-card.json`, `/health`, `/a2a`.
 - Giữ `replicaCount: 1`: task A2A nằm trong bộ nhớ của pod.
 - Ghi đè bộ tiêu chí: `--set-file config.criteria=./criteria-srs.yaml`.
+- CoreDNS của cluster không resolve được host nội bộ của nền tảng (vd `agent-review.<miền-nội-bộ>`, dùng để tải file đầu vào
+  và gửi webhook): thêm ánh xạ tĩnh bằng `hostAliases`, ví dụ
+  `--set-json 'hostAliases=[{"ip":"10.171.132.139","hostnames":["agent-review.ktht-ai.local"]}]'`.
 
 ## Cấu trúc
 
@@ -73,7 +80,7 @@ src/SrsReview.Rules           41 luật
 src/SrsReview.Ai              hỏi AI + kiểm trích dẫn
 src/SrsReview.Reporting       Markdown, graph.json, xlsx (ClosedXML)
 src/SrsReview.Infrastructure  object store, push, LLM gateway / Anthropic / Claude CLI, phong bì khoá, YAML
-src/SrsReview.Api             Minimal API: /health, /.well-known/agent-card.json, /a2a, /dev/review
+src/SrsReview.Api             Minimal API: /health, /.well-known/agent-card.json, /a2a, /dev/review, /openapi, /scalar
 config/                       criteria-srs.yaml (41 tiêu chí + tham số + danh mục pháp lý), bieu-mau-srs.yaml
 cards/                        3 agent card
 eval/                         eval bằng MLflow (Python, uv)

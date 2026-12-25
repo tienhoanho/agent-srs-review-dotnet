@@ -33,21 +33,29 @@ internal static class Ev
         Evidence? second = null)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"{code}|{title}|{where.Location}"));
+        Direction? direction = deviation is DeviationType.MissingInLaterDocument or DeviationType.ExtraInLaterDocument or DeviationType.ValueMismatch
+            ? Domain.Direction.DocToDoc : null;
+        var first = new FindingEvidence(where.Location, Masker.Mask(where.Quote), where.CitationValid, where.DocRef);
+        var other = second is null ? null : new FindingEvidence(second.Location, Masker.Mask(second.Quote), second.CitationValid, second.DocRef);
         return new Finding
         {
             Fingerprint = $"{code}-{Convert.ToHexString(hash)[..12].ToLowerInvariant()}",
             Title = ResultAssembler.Clip(title, 300),
             Level = level,
-            Evidence = new FindingEvidence(where.Location, Masker.Mask(where.Quote), where.CitationValid, where.DocRef),
-            SecondEvidence = second is null ? null : new FindingEvidence(second.Location, Masker.Mask(second.Quote), second.CitationValid, second.DocRef),
+            Evidence = first,
+            SecondEvidence = other,
+            Citations = other is null ? [Citation.Of(first, grade)] : [Citation.Of(first, grade), Citation.Of(other, grade)],
             ItemCode = code,
             DeviationType = deviation,
             FixLocation = fix,
+            // Chỉ phát hiện ghép cặp hai tài liệu (direction) mang trạng thái ghép: có vị trí ở cả hai phía là cặp đã
+            // ghép (matched, đủ 2 citations), chỉ một phía là không ghép được. Lỗi trong một tài liệu không có cặp.
+            MatchStatus = direction is null ? null : other is null ? MatchStatus.NotMatched : MatchStatus.Matched,
+            PairedBy = direction is null ? null : PairedBy.Rule,
             Action = action,
             Confidence = ResultAssembler.ConfidenceOf(Verdict.Fail, grade),
             EvidenceGrade = grade,
-            Direction = deviation is DeviationType.MissingInLaterDocument or DeviationType.ExtraInLaterDocument or DeviationType.ValueMismatch
-                ? Domain.Direction.DocToDoc : null,
+            Direction = direction,
         };
     }
 

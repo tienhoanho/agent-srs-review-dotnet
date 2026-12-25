@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Scalar.AspNetCore;
 using SrsReview.Ai;
 using SrsReview.Api;
 using SrsReview.Application;
@@ -25,7 +26,8 @@ var card = AgentCard.Load(Resolve(env("AGENT_CARD_FILE", "cards/agent-card-gatew
 var criteria = YamlConfig.LoadCriteria(Resolve(env("CRITERIA_FILE", "config/criteria-srs.yaml")));
 var template = YamlConfig.LoadTemplate(Resolve(env("TEMPLATE_FILE", "config/bieu-mau-srs.yaml")));
 var registry = new CriterionRegistry(criteria, RulesAssembly.Value);
-var settings = new ApiSettings(env("AGENT_PUBLIC_URL", "http://localhost:8080"), env("AR_API_KEY", ""), card.MaxRequestBytes);
+var settings = new ApiSettings(env("AGENT_PUBLIC_URL", "http://localhost:5080"), env("AR_API_KEY", ""), card.MaxRequestBytes,
+    DevReviewAi: env("DEV_REVIEW_AI", "") == "1");
 
 builder.Services.AddHttpClient("objects", c => c.Timeout = TimeSpan.FromSeconds(120));
 builder.Services.AddHttpClient("llm", c => c.Timeout = TimeSpan.FromSeconds(double.Parse(env("AI_TIMEOUT_S", "960"))));
@@ -57,13 +59,28 @@ builder.Services.AddSingleton(sp => new ReviewSrs(
     new ReportRenderer(),
     registry,
     template,
-    card.Version));
+    card.Version,
+    includeFindings: env("RESULT_FINDINGS", "0") == "1"));
 builder.Services.AddSingleton<TaskRunner>();
+builder.Services.AddOpenApi(o => o.AddDocumentTransformer((doc, _, _) =>
+{
+    doc.Info.Title = card.Code;
+    doc.Info.Version = card.Version;
+    doc.Info.Description = "Agent chấm SRS theo bộ tiêu chí cấu hình. Có hai nhóm endpoint: " +
+        "REST (health, agent-card, dev/review) và JSON-RPC 2.0 qua một endpoint duy nhất /a2a " +
+        "(SendMessage, GetTask, CancelTask theo chuẩn A2A).";
+    doc.Servers = [new() { Url = settings.PublicUrl }];
+    return Task.CompletedTask;
+}));
 if (Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT") is { Length: > 0 })
 {
+    Telemetry.RecordPrompts = env("TRACE_PROMPTS", "") == "1";
     builder.Services.AddOpenTelemetry()
         .ConfigureResource(r => r.AddService(card.Code, serviceVersion: card.Version))
-        .WithTracing(t => t.AddSource(Telemetry.Source.Name).AddAspNetCoreInstrumentation().AddHttpClientInstrumentation(o =>
+        .WithTracing(t => t.AddSource(Telemetry.SourceName)
+            // probe gọi /health liên tục: bỏ để không đổ trace rác vào MLflow
+            .AddAspNetCoreInstrumentation(o => o.Filter = ctx => !ctx.Request.Path.StartsWithSegments("/health"))
+            .AddHttpClientInstrumentation(o =>
         {
             // không ghi URL ký sẵn (chứa chữ ký) vào span
             o.EnrichWithHttpRequestMessage = (activity, _) => activity.SetTag("url.full", null);
@@ -71,19 +88,59 @@ if (Environment.GetEnvironmentVariable("OTEL_EXPORTER_OTLP_ENDPOINT") is { Lengt
 }
 
 var app = builder.Build();
-app.MapGet("/health", () => Results.Json(new { status = "UP" }));
+var devEndpointsOn = app.Environment.IsDevelopment() || env("DEV_ENDPOINTS", "") == "1";
+// OPENAPI_ENDPOINTS=1 mở riêng /openapi + /scalar (chỉ tài liệu) mà không mở /dev/review
+if (devEndpointsOn || env("OPENAPI_ENDPOINTS", "") == "1")
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference(o => o.WithTitle($"{card.Code} API"));
+}
+
+app.MapGet("/health", () => Results.Json(new HealthResponse("UP")))
+    .WithName("GetHealth")
+    .WithSummary("Kiểm tra tình trạng dịch vụ")
+    .WithDescription("Trả về {\"status\":\"UP\"} khi dịch vụ đang chạy.")
+    .WithTags("Hệ thống")
+    .Produces<HealthResponse>(StatusCodes.Status200OK);
 var rendered = card.Render(settings.PublicUrl);
-app.MapGet("/.well-known/agent-card.json", () => Results.Text(rendered.ToJsonString(ReviewSrs.Json), "application/json", Encoding.UTF8));
-app.MapPost("/a2a", (HttpRequest req, TaskRegistry tasks, TaskRunner runner, PushNotifier notifier) => A2aEndpoint.HandleAsync(req, settings, card, tasks, runner, notifier));
-if (app.Environment.IsDevelopment() || env("DEV_ENDPOINTS", "") == "1")
+app.MapGet("/.well-known/agent-card.json", () => Results.Text(rendered.ToJsonString(ReviewSrs.Json), "application/json", Encoding.UTF8))
+    .WithName("GetAgentCard")
+    .WithSummary("Agent Card (A2A)")
+    .WithDescription("Mô tả agent theo chuẩn A2A: khả năng, giới hạn, URL của endpoint /a2a.")
+    .WithTags("Hệ thống")
+    .Produces(StatusCodes.Status200OK, contentType: "application/json");
+app.MapPost("/a2a", (HttpRequest req, TaskRegistry tasks, TaskRunner runner, PushNotifier notifier) => A2aEndpoint.HandleAsync(req, settings, card, tasks, runner, notifier))
+    .WithName("A2aJsonRpc")
+    .WithSummary("JSON-RPC 2.0: SendMessage / GetTask / CancelTask")
+    .WithDescription("Endpoint A2A duy nhất, nhận JSON-RPC 2.0 qua POST (yêu cầu header X-API-Key). " +
+        "method=SendMessage giao task chấm SRS mới (params.message.parts chứa phần data schema ar.run.v1 " +
+        "với agentCode/agentVersion khớp agent card); method=GetTask đọc trạng thái task theo params.id; " +
+        "method=CancelTask huỷ task đang chạy theo params.id.")
+    .WithTags("A2A (JSON-RPC)")
+    .Accepts<JsonRpcRequest>("application/json")
+    .Produces<JsonRpcResponse>(StatusCodes.Status200OK)
+    .Produces(StatusCodes.Status401Unauthorized)
+    .Produces(StatusCodes.Status413PayloadTooLarge);
+if (devEndpointsOn)
 {
     app.MapPost("/dev/review", DevEndpoint.ReviewAsync).DisableAntiforgery()
-        .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(200L << 20));
+        .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(200L << 20))
+        .WithName("DevReview")
+        .WithSummary("Chấm SRS/URD trực tiếp (chỉ bật ở môi trường dev)")
+        .WithDescription("Nhận multipart/form-data: trường file srs (bắt buộc), urd, prd, srs-truoc, bieu-mau; " +
+            "trường text tuỳ chọn loai-du-an, phien-ban-pm, ai-model. Chạy bước 1–7 và trả thẳng result.json, không ghi khe. " +
+            "Mặc định chỉ chấm theo luật; có ai-model (vd claude-sonnet-5-6) và agent bật DEV_REVIEW_AI=1 thì gọi thêm AI " +
+            "qua Claude CLI của máy chạy agent (nội dung tài liệu được gửi tới model).")
+        .WithTags("Dev")
+        .Produces(StatusCodes.Status200OK, contentType: "application/json")
+        .ProducesProblem(StatusCodes.Status400BadRequest)
+        .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
 }
 
 app.Run();
 
-public sealed record ApiSettings(string PublicUrl, string ApiKey, int MaxRequestBytes);
+/// <param name="DevReviewAi">DEV_REVIEW_AI=1: cho /dev/review gọi AI bằng đăng nhập Claude CLI của máy. Endpoint không có khoá, nên mặc định tắt.</param>
+public sealed record ApiSettings(string PublicUrl, string ApiKey, int MaxRequestBytes, bool DevReviewAi = false);
 
 /// <summary>A2–A4: JSON-RPC SendMessage / GetTask / CancelTask; khoá X-API-Key so trong thời gian hằng.</summary>
 public static class A2aEndpoint
@@ -230,10 +287,10 @@ public sealed class DevObjectStore(IObjectStore inner) : IObjectStore
     }
 }
 
-/// <summary>/dev/review: chỉ bật ở môi trường dev. Nhận multipart (srs, urd, prd, srs-truoc, bieu-mau), trả result.json, không gọi AI.</summary>
-public static class DevEndpoint
+/// <summary>/dev/review: chỉ bật ở môi trường dev. Nhận multipart (srs, urd, prd, srs-truoc, bieu-mau), trả result.json. Chỉ gọi AI khi có trường ai-model và DEV_REVIEW_AI=1.</summary>
+public static partial class DevEndpoint
 {
-    public static async Task<IResult> ReviewAsync(HttpRequest req, ReviewSrs review, DevObjectStore store, CancellationToken ct)
+    public static async Task<IResult> ReviewAsync(HttpRequest req, ReviewSrs review, DevObjectStore store, ApiSettings settings, CancellationToken ct)
     {
         if (!req.HasFormContentType)
         {
@@ -241,6 +298,29 @@ public static class DevEndpoint
         }
 
         var form = await req.ReadFormAsync(ct);
+        ILlm? llm = null;
+        if (form["ai-model"].ToString() is { Length: > 0 } model)
+        {
+            // báo lỗi thay vì lặng lẽ chấm bằng luật: eval phải biết chắc AI có chạy hay không
+            if (!settings.DevReviewAi)
+            {
+                return Results.BadRequest(new { error = "Agent chưa bật gọi AI cho /dev/review (đặt DEV_REVIEW_AI=1)" });
+            }
+
+            if (!ModelName().IsMatch(model))
+            {
+                return Results.BadRequest(new { error = "ai-model không hợp lệ" });
+            }
+
+            var exe = ClaudeCliLlm.Find();
+            if (exe.Length == 0)
+            {
+                return Results.BadRequest(new { error = "Máy chạy agent không có Claude CLI" });
+            }
+
+            llm = new ClaudeCliLlm(exe, model, "", "claude_cli", TimeSpan.FromSeconds(900));
+        }
+
         var inputs = new JsonArray();
         foreach (var file in form.Files)
         {
@@ -275,7 +355,7 @@ public static class DevEndpoint
         });
         try
         {
-            var (result, _) = await review.ReviewAsync(cmd, NullProgress.Instance, new Usage(), ct);
+            var (result, _) = await review.ReviewAsync(cmd, NullProgress.Instance, new Usage(), ct, llm);
             return Results.Text(JsonSerializer.Serialize(result, ReviewSrs.Json), "application/json", Encoding.UTF8);
         }
         catch (AgentError e)
@@ -290,6 +370,9 @@ public static class DevEndpoint
             }
         }
     }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9._\[\]-]{0,99}\z")]
+    private static partial System.Text.RegularExpressions.Regex ModelName();
 }
 
 public sealed class NullProgress : IProgressSink

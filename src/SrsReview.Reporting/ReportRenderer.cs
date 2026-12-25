@@ -56,6 +56,12 @@ public sealed class ReportRenderer : IReportRenderer
                 sb.AppendLine();
                 foreach (var e in i.Evidence.Take(5))
                 {
+                    if (ResultAssembler.IsReasonOnly(i, e))
+                    {
+                        sb.AppendLine($"- {Escape(e.Location)}: nhận xét của agent, không phải trích dẫn");
+                        continue;
+                    }
+
                     sb.AppendLine($"- {Escape(e.Location)}: \"{Escape(ResultAssembler.Clip(e.Quote, 300))}\"{(e.CitationValid ? "" : " (trích dẫn không khớp tài liệu)")}");
                 }
 
@@ -69,24 +75,10 @@ public sealed class ReportRenderer : IReportRenderer
             }
         }
 
-        if (result.Findings.Count > 0)
-        {
-            sb.AppendLine("## Danh sách phát hiện");
-            sb.AppendLine();
-            sb.AppendLine("| Tiêu chí | Mức | Phát hiện | Vị trí |");
-            sb.AppendLine("|---|---|---|---|");
-            foreach (var f in result.Findings.Take(300))
-            {
-                sb.AppendLine($"| {f.ItemCode} | {f.Level.ToString().ToLowerInvariant()} | {Cell(f.Title)} | {Cell(f.Evidence.Location)} |");
-            }
-        }
-
         return sb.ToString();
     }
 
     private static string Escape(string s) => s.Replace("\r", "").Replace("\n", " ");
-
-    private static string Cell(string s) => Escape(s).Replace("|", "\\|");
 
     /// <summary>Đồ thị truy vết dạng nodes/edges: cạnh EXTRACTED (khớp mã) hoặc INFERRED (khớp tên, chờ xác nhận).</summary>
     public byte[] TraceGraphJson(ReviewContext context)

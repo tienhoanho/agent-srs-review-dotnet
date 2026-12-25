@@ -6,6 +6,11 @@ image:
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 
+# Ánh xạ DNS tĩnh vào /etc/hosts của pod (PodSpec.hostAliases); dùng khi CoreDNS cluster không resolve được
+# host nội bộ của nền tảng (vd agent-review.<ten-mien-noi-bo>). Rỗng = không thêm gì.
+# vd: [{ip: "10.171.132.139", hostnames: ["agent-review.ktht-ai.local"]}]
+hostAliases: []
+
 # Task A2A giữ trong bộ nhớ của pod: chạy 1 bản. Nhiều bản cần sticky routing theo taskId, chart này không làm.
 replicaCount: 1
 
@@ -15,14 +20,19 @@ agent:
   cardFile: cards/agent-card-gateway.yaml
   publicUrl: ""           # URL nền tảng gọi tới agent, vd https://srs-review.example.vn; rỗng = lấy theo ingress
   llmGatewayUrl: ""       # LLM_GATEWAY_URL: gateway duy nhất được nhận run token (card gateway)
-  devEndpoints: false     # true = mở /dev/review (chỉ môi trường thử)
+  devEndpoints: false     # true = mở /dev/review (chỉ môi trường thử; không cần khoá) và cả /openapi, /scalar
+  resultFindings: false   # true = gửi findings[] trong result.json (nền tảng hiện tab "Phát hiện")
+  openApi: false          # true = chỉ mở tài liệu /openapi/v1.json và giao diện /scalar/v1, không mở /dev/review
   ai:
     timeoutSeconds: 960
     maxOutputTokens: 8192
     maxInputChars: 0
     maxParallel: 4
     effort: high
-  otlpEndpoint: ""        # OTEL_EXPORTER_OTLP_ENDPOINT, vd http://mlflow:5000 hoặc collector; rỗng = tắt trace
+  otlpEndpoint: ""        # OTEL_EXPORTER_OTLP_ENDPOINT (gốc URL, exporter tự thêm /v1/traces), vd http://mlflow.mlflow.svc.cluster.local:5000; rỗng = tắt trace
+  otlpProtocol: http/protobuf   # MLflow chỉ nhận http/protobuf; collector gRPC thì đặt grpc
+  tracePrompts: false     # true = ghi prompt (đã che) và câu trả lời AI vào trace; nội dung SRS sẽ nằm trong MLflow
+  mlflowExperimentId: ""  # gửi header x-mlflow-experiment-id (bắt buộc khi đẩy thẳng vào MLflow)
   extraEnv: []            # [{name: X, value: Y}]
 
 # Bí mật: X-API-Key nền tảng dùng để gọi /a2a, và khoá RSA ≥ 3072 bit để mở phong bì khoá AI (card direct).
@@ -38,8 +48,9 @@ config:
   template: ""            # nội dung bieu-mau-srs.yaml; rỗng = dùng bản trong image
 
 service:
-  type: ClusterIP
+  type: ClusterIP         # NodePort = mở thẳng IP node:nodePort
   port: 80
+  nodePort: ""            # chỉ dùng khi type NodePort; rỗng = Kubernetes tự chọn (30000–32767)
 
 ingress:
   enabled: false
@@ -69,7 +80,16 @@ podAnnotations: {}
 podLabels: {}
 nodeSelector: {}
 tolerations: []
-affinity: {}
+# Chỉ chạy trên worker-08 … worker-15. worker-13 … 15 có taint workload.vnpt.vn/elasticsearch=true:NoSchedule:
+# pod chỉ lên được các node đó khi khai thêm tolerations.
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values: [worker-08, worker-09, worker-10, worker-11, worker-12, worker-13, worker-14, worker-15]
 terminationGracePeriodSeconds: 60
 
 serviceAccount:

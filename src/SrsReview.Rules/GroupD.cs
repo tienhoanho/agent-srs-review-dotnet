@@ -143,7 +143,8 @@ public sealed class UrdCoverage : ICriterion
         {
             return RuleOutcome.Human($"{summary}. Cặp ghép theo tên cần người xác nhận: {Ev.List(t.Pending.Select(p => $"{p.Urd.Key} ↔ {p.Srs.Name} ({p.Score:0.00})"))}",
                 findings: t.Pending.Select(p => Ev.Finding("SRS-D03", $"Cần xác nhận {p.Urd.Key} ↔ {p.Srs.Name}", Ev.At(p.Srs.Location, p.Srs.Name), FindingLevel.Info,
-                    fix: FixLocation.ProjectConfirm, grade: EvidenceGrade.C) with { MatchStatus = MatchStatus.MatchedPending, PairedBy = PairedBy.Rule }).ToList());
+                    fix: FixLocation.ProjectConfirm, grade: EvidenceGrade.C, second: Ev.At(p.Urd.Location, $"{p.Urd.Key} {p.Urd.Name}", Inputs.Urd))
+                    with { Direction = Direction.DocToDoc, MatchStatus = MatchStatus.MatchedPending, PairedBy = PairedBy.Rule }).ToList());
         }
 
         var grade = byCode == linked ? EvidenceGrade.A : EvidenceGrade.B;

@@ -21,7 +21,42 @@ public static class Inputs
 
 public static class Telemetry
 {
-    public static readonly ActivitySource Source = new("SrsReview");
+    /// <summary>Hằng số: đọc không kích hoạt khởi tạo tĩnh (listener được gọi ngược ngay trong lúc tạo Source).</summary>
+    public const string SourceName = "SrsReview";
+
+    public static readonly ActivitySource Source = new(SourceName);
+
+    /// <summary>Ghi prompt (đã che) và câu trả lời AI vào span (mlflow.spanInputs/Outputs). Mặc định tắt: tài liệu SRS đi theo trace.</summary>
+    public static bool RecordPrompts { get; set; }
+
+    /// <summary>
+    /// Span criterion.*: luôn ghi kết luận và lý do của luật (mlflow.spanOutputs) để xem trên MLflow;
+    /// trích dẫn tài liệu và đoạn gửi AI chỉ ghi khi <see cref="RecordPrompts"/>.
+    /// </summary>
+    public static void TagRule(Activity a, CriterionDefinition def, RuleOutcome o)
+    {
+        var verdict = o.Verdict?.ToString() ?? "ask_ai";
+        a.SetTag("mlflow.spanType", "TOOL");
+        a.SetTag("criterion.code", def.Code);
+        a.SetTag("criterion.group", def.Group.ToString());
+        a.SetTag("rule.reason", ResultAssembler.Clip(o.Reason, 1000));
+        a.SetTag("mlflow.spanInputs", JsonSerializer.Serialize(new { code = def.Code, title = def.Title, group = def.Group.ToString() }));
+        a.SetTag("mlflow.spanOutputs", JsonSerializer.Serialize(new
+        {
+            verdict,
+            reason = o.Reason,
+            grade = o.Grade?.ToString(),
+            findings = o.Findings.Count,
+            evidence = RecordPrompts ? o.Evidence.Take(5).Select(e => new { e.Location, quote = ResultAssembler.Clip(e.Quote, 400) }) : null,
+            aiFocus = RecordPrompts && o.AiFocus is { } f ? ResultAssembler.Clip(f, 2000) : null,
+        }, TraceJson));
+    }
+
+    private static readonly JsonSerializerOptions TraceJson = new()
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
 }
 
 /// <summary>
@@ -37,7 +72,8 @@ public sealed class ReviewSrs(
     IReportRenderer reports,
     CriterionRegistry registry,
     TemplateProfile template,
-    string agentVersion)
+    string agentVersion,
+    bool includeFindings = true)
 {
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -58,6 +94,12 @@ public sealed class ReviewSrs(
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            // Hợp đồng (CancelTask): nếu đã gọi AI, ghi error.json có usage để nền tảng tính đúng token đã tốn.
+            if (usage.Any)
+            {
+                await FailAsync(cmd, AgentError.Canceled(), usage, CancellationToken.None);
+            }
+
             return null;
         }
         catch (AgentError e)
@@ -71,9 +113,9 @@ public sealed class ReviewSrs(
         }
     }
 
-    /// <summary>Bước 1–7 không ghi khe: dùng cho /dev/review và eval.</summary>
+    /// <summary>Bước 1–7 không ghi khe: dùng cho /dev/review và eval. <paramref name="devLlm"/>: phiên LLM do /dev/review tự mở, thay cho phiên suy từ lệnh.</summary>
     public async Task<(ResultDocument Result, ReviewContext Context)> ReviewAsync(
-        RunCommand cmd, IProgressSink progress, Usage usage, CancellationToken ct)
+        RunCommand cmd, IProgressSink progress, Usage usage, CancellationToken ct, ILlm? devLlm = null)
     {
         progress.Report("read_started", "Đọc tài liệu SRS và tài liệu đối chiếu");
         var context = await LoadAsync(cmd, ct);
@@ -96,6 +138,10 @@ public sealed class ReviewSrs(
             using var a = Telemetry.Source.StartActivity($"criterion.{def.Code}");
             outcomes[def.Code] = Evaluate(def, context);
             a?.SetTag("verdict", outcomes[def.Code].Verdict?.ToString() ?? "ask_ai");
+            if (a is not null)
+            {
+                Telemetry.TagRule(a, def, outcomes[def.Code]);
+            }
             progress.Report("scoring_progress", $"Luật {def.Code}", ++n, set.Items.Count);
         }
 
@@ -109,7 +155,7 @@ public sealed class ReviewSrs(
             .Where(d => d.Group == CriterionGroup.RuleAi && outcomes[d.Code].Verdict is null)
             .Select(d => new PendingAi(d, outcomes[d.Code]))
             .ToList();
-        var llm = llms.ForTask(cmd);
+        var llm = devLlm ?? llms.ForTask(cmd);
         if (llm is not null && pending.Count > 0)
         {
             progress.Report("scoring_progress", $"AI chấm {pending.Count} tiêu chí luật chưa kết luận");
@@ -125,9 +171,11 @@ public sealed class ReviewSrs(
             JobId = cmd.JobId.Length > 0 ? cmd.JobId : "SRSREVIEW",
             CommandId = cmd.CommandId,
             Mode = cmd.Mode,
-            Items = set.Items.Select(d => items[d.Code]).ToList(),
-            Findings = outcomes.Values.SelectMany(o => o.Findings)
-                .GroupBy(f => f.Fingerprint).Select(g => g.First()).ToList(),
+            Items = set.Items.Select(d => ResultAssembler.Conform(d, items[d.Code])).ToList(),
+            // findings[] không bắt buộc theo hợp đồng; tắt thì nền tảng không hiện tab "Phát hiện".
+            Findings = includeFindings
+                ? outcomes.Values.SelectMany(o => o.Findings).GroupBy(f => f.Fingerprint).Select(g => g.First()).ToList()
+                : null,
             Usage = usage.ToDocument(),
         };
         return (result, context);
@@ -281,4 +329,44 @@ public static class ResultAssembler
     }
 
     public static string Clip(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
+
+    /// <summary>Hợp đồng A2A (result.schema.json) yêu cầu items[].evidence không rỗng; một số luật kết luận
+    /// (vd đếm đủ mục biểu mẫu, không áp dụng, lỗi luật) vốn không có trích dẫn cụ thể nên gắn tạm 1 căn cứ
+    /// tổng quát từ chính lý do kết luận, đánh dấu citationValid=false vì không phải trích nguyên văn.</summary>
+    public static ItemResult EnsureEvidence(ItemResult item) => item.Evidence.Count > 0 ? item : item with
+    {
+        Evidence = [new Evidence(WholeDocument, Clip(item.Reason, 500), false, Inputs.Srs)],
+    };
+
+    private const string WholeDocument = "Toàn tài liệu";
+
+    /// <summary>Căn cứ do <see cref="EnsureEvidence"/> điền từ lý do, không phải trích dẫn sai. eval/run_eval.py nhận diện cùng cách.</summary>
+    public static bool IsReasonOnly(ItemResult item, Evidence e) =>
+        !e.CitationValid && e.Location == WholeDocument && e.Quote == Clip(item.Reason, 500);
+
+    /// <summary>Hợp đồng A2A: verdict = needs_human phải kèm needsHumanDetail (câu hỏi cho người duyệt).
+    /// Luật và AI chỉ trả lý do, nên dựng câu hỏi từ tên tiêu chí, trích dẫn và lý do.</summary>
+    public static ItemResult EnsureHumanDetail(CriterionDefinition def, ItemResult item) =>
+        item.Verdict != Verdict.NeedsHuman || item.NeedsHumanDetail is not null ? item : item with
+        {
+            NeedsHumanDetail = new NeedsHumanDetail(
+                Clip($"Chốt kết luận tiêu chí {def.Code} ({def.Title}): Đạt / Không đạt / N/A", 1000),
+                Clip(item.Evidence.Count > 0
+                    ? string.Join("; ", item.Evidence.Select(e => $"{e.Location}: {e.Quote}"))
+                    : "Không có trích dẫn cụ thể", 2000),
+                Clip(item.Reason, 1000),
+                // hợp đồng bắt buộc suggestion
+                Clip(def.Guidance.Length > 0 ? def.Guidance : $"Đối chiếu tài liệu với yêu cầu của tiêu chí {def.Code} rồi chốt kết luận", 1000)),
+        };
+
+    /// <summary>Hợp đồng A2A: verdict = fail phải kèm fixSuggestion.</summary>
+    public static ItemResult EnsureFixSuggestion(CriterionDefinition def, ItemResult item) =>
+        item.Verdict != Verdict.Fail || !string.IsNullOrWhiteSpace(item.FixSuggestion) ? item : item with
+        {
+            FixSuggestion = Clip(def.Guidance.Length > 0 ? $"Sửa theo yêu cầu tiêu chí {def.Code}: {def.Guidance}" : $"Sửa theo yêu cầu tiêu chí {def.Code} ({def.Title})", 4000),
+        };
+
+    /// <summary>Đưa một ItemResult về đúng các luật của a2a.schema.json#ItemResult trước khi trả nền tảng.</summary>
+    public static ItemResult Conform(CriterionDefinition def, ItemResult item) =>
+        EnsureFixSuggestion(def, EnsureHumanDetail(def, EnsureEvidence(item)));
 }

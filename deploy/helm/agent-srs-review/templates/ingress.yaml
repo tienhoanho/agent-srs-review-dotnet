@@ -30,4 +30,14 @@ spec:
                 name: {{ include "srs.fullname" $ }}
                 port: {name: http}
           {{- end }}
+          {{- if or .Values.agent.openApi .Values.agent.devEndpoints }}
+          {{- range list "/openapi" "/scalar" }}
+          - path: {{ . }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "srs.fullname" $ }}
+                port: {name: http}
+          {{- end }}
+          {{- end }}
 {{- end }}

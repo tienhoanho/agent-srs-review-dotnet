@@ -74,8 +74,11 @@ public sealed class AgentError(
 
     public static AgentError BadCommand(string detail) => new("invalid_command", "TASK-400", "score", detail);
 
-    public static AgentError Internal(string detail, bool retryable = false) =>
-        new("internal", "AGT-001", "score", detail, retryable);
+    public static AgentError Internal(string detail, bool retryable = false, string stage = "score") =>
+        new("internal", "AGT-001", stage, detail, retryable);
+
+    /// <summary>Task bị huỷ (CancelTask / quá hạn) sau khi đã gọi AI: hợp đồng yêu cầu error.json kèm usage.</summary>
+    public static AgentError Canceled() => new("internal", "AGT-001", "score", "Lượt chạy bị huỷ");
 
     public static AgentError NeedAiKey(string detail) => new(
         "invalid_command", "AGT-004", "score", detail,

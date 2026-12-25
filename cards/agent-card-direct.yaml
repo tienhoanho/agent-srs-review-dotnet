@@ -1,7 +1,7 @@
 # Card agent tự gọi LLM bằng khoá API nền tảng giao trong phong bì (cần AGENT_LLM_PRIVATE_KEY_FILE).
 name: Thẩm định SRS (gọi AI trực tiếp)
 description: Thẩm định SRS theo 41 tiêu chí checklist; agent tự gọi Anthropic API / Claude CLI bằng khoá của kết nối AI.
-version: 0.1.0
+version: 0.1.2
 supportedInterfaces:
   - {url: "", protocolBinding: JSONRPC}        # điền lúc chạy: ${AGENT_PUBLIC_URL}/a2a
 securitySchemes:
@@ -27,7 +27,7 @@ capabilities:
             providerTypes: [anthropic_api, claude_cli]
             needs: [apiKey, model, baseUrl]
             credentialEncryption: {alg: RSA-OAEP-256+A256GCM}   # keyId + publicKeyJwk điền lúc chạy
-        agentVersion: 0.1.0
+        agentVersion: 0.1.2
         operations:
           - name: score
             outputSlots:
@@ -43,8 +43,8 @@ capabilities:
         declaration:
           declarationSchemaVersion: 1
           agentCode: agent-srs-review
-          agentVersion: 0.1.0
-          displayName: Thẩm định SRS (gọi AI trực tiếp)
+          agentVersion: 0.1.2
+          displayName: Thẩm định SRS (gọi AI trực tiếp v2)
           integration:
             mode: dynamic
             code: SRSCL
@@ -55,12 +55,12 @@ capabilities:
             - {key: srs, label: Tài liệu SRS, kind: file, purpose: subject, requirement: required, formats: [docx], maxFiles: 1, maxMb: 50, docType: SRS}
             - {key: urd, label: Tài liệu URD, kind: file, purpose: reference, requirement: recommended, formats: [docx], maxFiles: 1, maxMb: 50, docType: URD,
                description: "Cần cho C02, D03, D09, E01–E03 (đối chiếu URD ↔ SRS); không có thì các tiêu chí này là Chưa thẩm định"}
-            - {key: prd, label: Tài liệu PRD, kind: file, purpose: reference, requirement: optional, formats: [docx], maxFiles: 1, maxMb: 50, docType: PRD}
-            - {key: srs-truoc, label: SRS phiên bản trước, kind: file, purpose: reference, requirement: optional, formats: [docx], maxFiles: 1, maxMb: 50,
+            - {key: prd, label: Tài liệu PRD, kind: file, purpose: reference, requirement: recommended, formats: [docx], maxFiles: 1, maxMb: 50, docType: PRD}
+            - {key: srs-truoc, label: SRS phiên bản trước, kind: file, purpose: reference, requirement: recommended, formats: [docx], maxFiles: 1, maxMb: 50,
                description: "Dự án nâng cấp: dùng cho D10, D11"}
-            - {key: bieu-mau, label: Biểu mẫu SRS, kind: file, purpose: reference, requirement: optional, formats: [docx], maxFiles: 1, maxMb: 20,
+            - {key: bieu-mau, label: Biểu mẫu SRS, kind: file, purpose: reference, requirement: recommended, formats: [docx], maxFiles: 1, maxMb: 20,
                description: Không tải thì dùng biểu mẫu SRS đóng sẵn trong agent}
-            - {key: checklist, label: Tệp checklist Excel, kind: file, purpose: reference, requirement: optional, formats: [xlsx], maxFiles: 1, maxMb: 10,
+            - {key: checklist, label: Tệp checklist Excel, kind: file, purpose: reference, requirement: recommended, formats: [xlsx], maxFiles: 1, maxMb: 10,
                description: "Có thì điền cột Kết quả / Vị trí / Yêu cầu chỉnh sửa của sheet SRS; không có thì tạo sổ mới"}
           options:
             - {key: loai-du-an, label: Loại dự án, type: enum, values: [moi, nang-cap], default: moi, required: false}
@@ -71,5 +71,5 @@ capabilities:
             artifacts: [{kind: report, formats: [md], releaseDefault: true}]
           criteriaSets: [{setId: srs-checklist, kind: checklist, bundled: true}]
           ai: {askGranularity: criterion, needsTools: false}
-          capabilities: {repoRead: false, rescore: false, publishChecklist: true, selfCheck: true, quotaResume: false}
-          eval: {config: "eval/ (MLflow): bộ gold IOC, SmartCA"}
+          capabilities: {repoRead: false, rescore: false, publishChecklist: false, selfCheck: true, quotaResume: false}
+          eval: {config: "eval/ (MLflow): chưa có bộ gold được chuyên gia xác nhận"}

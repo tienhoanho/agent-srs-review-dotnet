@@ -21,6 +21,9 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
     spec:
+      {{- with .Values.hostAliases }}
+      hostAliases: {{ toYaml . | nindent 8 }}
+      {{- end }}
       serviceAccountName: {{ include "srs.serviceAccountName" . }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
       {{- with .Values.imagePullSecrets }}
@@ -35,9 +38,9 @@ spec:
           securityContext: {{ toYaml .Values.securityContext | nindent 12 }}
           ports:
             - name: http
-              containerPort: 8080
+              containerPort: 5080
           env:
-            - {name: ASPNETCORE_URLS, value: "http://+:8080"}
+            - {name: ASPNETCORE_URLS, value: "http://+:5080"}
             - {name: HOME, value: /tmp}
             - {name: TMPDIR, value: /tmp}
             - {name: AGENT_CARD_FILE, value: {{ .Values.agent.cardFile | quote }}}
@@ -53,11 +56,22 @@ spec:
             - {name: AI_MAX_INPUT_CHARS, value: {{ .Values.agent.ai.maxInputChars | quote }}}
             - {name: AI_MAX_PARALLEL, value: {{ .Values.agent.ai.maxParallel | quote }}}
             - {name: AI_EFFORT, value: {{ .Values.agent.ai.effort | quote }}}
+            - {name: RESULT_FINDINGS, value: {{ if .Values.agent.resultFindings }}"1"{{ else }}"0"{{ end }}}
+            {{- if .Values.agent.openApi }}
+            - {name: OPENAPI_ENDPOINTS, value: "1"}
+            {{- end }}
             {{- if .Values.agent.devEndpoints }}
             - {name: DEV_ENDPOINTS, value: "1"}
             {{- end }}
             {{- with .Values.agent.otlpEndpoint }}
             - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ . | quote }}}
+            - {name: OTEL_EXPORTER_OTLP_PROTOCOL, value: {{ $.Values.agent.otlpProtocol | default "http/protobuf" | quote }}}
+            {{- if $.Values.agent.tracePrompts }}
+            - {name: TRACE_PROMPTS, value: "1"}
+            {{- end }}
+            {{- with $.Values.agent.mlflowExperimentId }}
+            - {name: OTEL_EXPORTER_OTLP_HEADERS, value: {{ printf "x-mlflow-experiment-id=%v" . | quote }}}
+            {{- end }}
             {{- end }}
             {{- if include "srs.hasKey" . }}
             - {name: AGENT_LLM_PRIVATE_KEY_FILE, value: /var/run/secrets/agent/agent-llm-key.pem}

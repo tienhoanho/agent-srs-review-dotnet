@@ -114,7 +114,24 @@ public sealed class AiReviewer(int maxParallel = 4, int maxInputChars = 0) : IAi
         try
         {
             using var a = Telemetry.Source.StartActivity($"ai.{d.Code}");
+            a?.SetTag("mlflow.spanType", "LLM");
+            a?.SetTag("criterion.code", d.Code);
+            if (a is not null && Telemetry.RecordPrompts)
+            {
+                a.SetTag("mlflow.spanInputs", JsonSerializer.Serialize(new
+                {
+                    messages = new[] { new { role = "system", content = System }, new { role = "user", content = user } },
+                }));
+            }
+
             answer = await llm.AskAsync(new LlmRequest(System, user, Schema, 4096, d.Code), ct);
+            a?.SetTag("gen_ai.request.model", answer.Used.Model);
+            a?.SetTag("gen_ai.usage.input_tokens", answer.Used.InputTokens);
+            a?.SetTag("gen_ai.usage.output_tokens", answer.Used.OutputTokens);
+            if (a is not null && Telemetry.RecordPrompts)
+            {
+                a.SetTag("mlflow.spanOutputs", answer.Json.ValueKind == JsonValueKind.Undefined ? "null" : answer.Json.GetRawText());
+            }
         }
         catch (LlmException e)
         {

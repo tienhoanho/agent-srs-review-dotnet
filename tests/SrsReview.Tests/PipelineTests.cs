@@ -41,12 +41,12 @@ public class PipelineTests
     {
         var store = new MemoryStore();
         return (new ReviewSrs(store, new OoxmlDocumentParser(), new NoLlm(), new TraceBuilder(Fixtures.Criteria.Settings), new AiReviewer(),
-            new ReportRenderer(), Fixtures.Registry, Fixtures.Template, "test"), store);
+            new ReportRenderer(), Fixtures.Registry, Fixtures.Template, "0.1.1"), store);
     }
 
     private static RunCommand Command(string format = "docx") => new(JsonNode.Parse($$$"""
         {"schema":"ar.run.v1","agentCode":"a","agentVersion":"1",
-         "correlation":{"commandId":"c1","jobId":"J1","mode":"review"},
+         "correlation":{"commandId":"123456789012345678","jobId":"J1","mode":"review"},
          "inputs":[{"key":"srs","files":[{"fileId":"f1","name":"VNPT_TEST_SRS_v1.2.{{{format}}}","format":"{{{format}}}","ref":{"url":"mem://srs"}}]}],
          "output":{"slots":[{"name":"result","url":"mem://out/result"},{"name":"artifact-1","url":"mem://out/md"},{"name":"artifact-2","url":"mem://out/graph"},{"name":"artifact-3","url":"mem://out/xlsx"}]},
          "errorOutput":{"url":"mem://out/error"}}
@@ -64,10 +64,23 @@ public class PipelineTests
         Assert.Equal(["result", "artifact-1", "artifact-2", "artifact-3"], outcome.Slots);
         using var result = JsonDocument.Parse(store.Files["mem://out/result"]);
         Assert.Equal(41, result.RootElement.GetProperty("items").GetArrayLength());
-        Assert.Equal("c1", result.RootElement.GetProperty("commandId").GetString());
+        Assert.Equal("123456789012345678", result.RootElement.GetProperty("commandId").GetString());
         Assert.Contains("read_started", progress.Milestones);
         Assert.Contains("publish_started", progress.Milestones);
         Assert.True(store.Files["mem://out/xlsx"].Length > 0);
+        foreach (var item in result.RootElement.GetProperty("items").EnumerateArray())
+        {
+            Assert.True(item.GetProperty("evidence").GetArrayLength() > 0,
+                $"{item.GetProperty("criterionCode").GetString()} có evidence rỗng: vi phạm result.schema.json#ResultDocument");
+            if (item.GetProperty("verdict").GetString() == "needs_human")
+            {
+                Assert.True(item.TryGetProperty("needsHumanDetail", out var q)
+                    && q.GetProperty("decisionNeeded").GetString()!.Length > 0
+                    && q.GetProperty("unclear").GetString()!.Length > 0,
+                    $"{item.GetProperty("criterionCode").GetString()} needs_human thiếu needsHumanDetail: vi phạm result.schema.json#ResultDocument");
+            }
+        }
+        ContractSchemaTests.AssertConforms(store.Files["mem://out/result"]);
     }
 
     [Fact]
